@@ -3,660 +3,293 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>下雪效果 demo</title>
+<title>snowledge 展示</title>
+<meta name="claude:search" content="snowledge 積雪元件的互動展示頁。雪花落在畫面元素的上緣慢慢堆高，用滑鼠掃過可以撥開；可調整雪量、積雪速度、穿透機率、顏色等參數，並產生 Angular、React、Vue 與 Web Component 的程式碼。畫面是夜裡一排寫著字母的房子，屋頂積著雪。Also known as a snow effect playground or component demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 88px; padding: 96px 20px;
-         background: #1a1a1a; color: #e8eaee; font: 16px/1.6 system-ui, "Noto Sans TC", sans-serif; }
-  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
-  h1 { margin: 0; text-align: center; font-size: 32px; font-weight: 600; }
-  .box { width: min(620px, 100%); margin: auto; padding: 28px 24px; border-radius: 14px; background: #303030; }
-  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; width: min(620px, 100%); }
-  .row .box { width: 100%; text-align: center; }
-  .controls { display: flex; justify-content: center; gap: 12px; }
-  button { padding: 10px 18px; border: 1px solid #555; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
-  button:hover { background: #303030; }
+:root { color-scheme: dark; --night: #24323b; --deep: #1a252c; --panel: #2f404b; --line: #4d626f; --ink: #f1eee6; --soft: #b9c5cb; --brick: #b5452f; --pine: #2f6157; --slate: #56707f; --cream: #e6dcc3; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--night); color: var(--ink); font: 16px/1.65 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; overflow-x: clip; }
+.wrap { width: min(1180px, 100% - 32px); margin-inline: auto; }
+h1, h2, p { margin: 0; }
+h2 { font-size: 26px; line-height: 1.25; }
+a { color: var(--ink); text-underline-offset: 4px; }
+button, input { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+button:hover { background: #ffffff14; }
+button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--deep); font-weight: 700; }
+:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+[hidden] { display: none !important; }
+pre { margin: 0; font: 14px/1.7 "JetBrains Mono", Consolas, monospace; overflow-x: auto; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<canvas id="snow" aria-hidden="true"></canvas>
-<h1>用滑鼠把雪撥開</h1>
-<div class="box surface">撥掉之後，雪會再慢慢積回來</div>
-<div class="row">
-  <div class="box surface">卡片一</div><div class="box surface">卡片二</div><div class="box surface">卡片三</div>
-</div>
-<div class="controls">
-  <button id="clear">清掉積雪</button>
-  <button id="heavy" aria-pressed="false">下大一點</button>
-</div>
-<script>"use strict";
-var Snow = (() => {
-  var __defProp = Object.defineProperty;
-  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-  var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __export = (target, all) => {
-    for (var name in all)
-      __defProp(target, name, { get: all[name], enumerable: true });
-  };
-  var __copyProps = (to, from, except, desc) => {
-    if (from && typeof from === "object" || typeof from === "function") {
-      for (let key of __getOwnPropNames(from))
-        if (!__hasOwnProp.call(to, key) && key !== except)
-          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
-    }
-    return to;
-  };
-  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // src/core/index.ts
-  var index_exports = {};
-  __export(index_exports, {
-    createSnow: () => createSnow
+<style>
+.street { background: var(--deep); padding-top: 128px; }
+.houses { display: flex; align-items: flex-end; gap: clamp(3px, .8vw, 10px); }
+.house { position: relative; flex: 1; height: calc(var(--h) * 1px); background: var(--c); color: var(--t, var(--ink)); --snow-depth: 40px; }
+.house b { display: block; padding-top: 24px; text-align: center; font: 400 clamp(22px, 5.6vw, 66px)/1 "Dela Gothic One", "Noto Sans TC", sans-serif; }
+.house i { position: absolute; inset: auto 18% 0; height: calc(100% - clamp(66px, 11vw, 124px)); background: repeating-linear-gradient(to bottom, transparent 0 14px, var(--w, #f2d79a) 14px 38px, transparent 38px 52px); mask: linear-gradient(to right, #000 38%, transparent 38% 62%, #000 62%); }
+.house.arch { border-radius: 999px 999px 0 0; }
+.house.arch b { padding-top: 38px; }
+.chimney { position: absolute; right: 16%; bottom: 100%; width: clamp(17px, 2.4vw, 28px); height: 44px; background: inherit; filter: brightness(.8); --snow-depth: 12px; }
+@media (max-width: 600px) { .street { padding-top: 96px; } .house { height: calc(var(--h) * .68px); } .chimney { height: 30px; } .house.arch b { padding-top: 26px; } }
+</style>
+<header class="street">
+  <h1 class="wrap houses" id="houses" aria-label="snowledge"></h1>
+</header>
+
+<style>
+.intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; padding-block: 40px 88px; }
+.intro p { max-width: 32em; font-size: 18px; }
+.install button { flex: none; }
+@media (max-width: 480px) { .install pre { font-size: 12px; } .install button { padding-inline: 12px; } }
+.install { display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 6px 6px 6px 14px; border-radius: 10px; background: var(--deep); }
+.note { width: 100%; padding: 12px 18px; border-radius: 8px; background: var(--brick); }
+</style>
+<section class="wrap intro">
+  <p>雪會落在元素的上緣，慢慢堆起來。用滑鼠掃過屋頂，就能把雪撥開。支援 Angular、React、Vue 和 Web Component。</p>
+  <div class="install"><pre id="install">npm install github:ENPeiii/snowledge</pre><button type="button" data-copy="install">複製</button></div>
+  <p class="note" id="reduced" hidden>你的系統開啟了「減少動態效果」，所以這裡不會下雪。</p>
+</section>
+
+<style>
+.play { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 56px; align-items: start; padding-bottom: 88px; }
+.play h2 + p { margin-top: 6px; color: var(--soft); }
+.shelves { display: grid; gap: 92px; margin-top: 88px; }
+.shelf { padding: 18px 24px; border-radius: 14px; background: var(--slate); font-weight: 500; --snow-depth: 46px; }
+.shelf:nth-child(2) { width: 82%; margin-left: 9%; background: var(--pine); }
+.shelf:nth-child(3) { width: 64%; margin-left: 18%; background: var(--brick); }
+.shapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 88px; }
+.shape { display: grid; place-items: center; height: 92px; background: var(--cream); color: var(--deep); font-weight: 700; --snow-depth: 34px; }
+.panel { position: sticky; top: 56px; padding: 22px; border-radius: 14px; background: var(--panel); --snow-depth: 22px; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+.presets button { padding-inline: 6px; }
+.field { display: grid; grid-template-columns: 1fr auto; padding-block: 5px; }
+.field output { font: 14px/1.9 "JetBrains Mono", monospace; }
+.field input { grid-column: 1 / -1; width: 100%; height: 28px; margin: 0; accent-color: var(--cream); }
+.checks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-block: 10px 16px; }
+.checks label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.checks input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--cream); }
+.checks input[type=color] { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: none; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 900px) { .play { grid-template-columns: minmax(0, 1fr); } .panel { position: static; margin-top: 16px; } }
+@media (max-width: 480px) { .shapes { gap: 10px; } .shape { font-size: 14px; } }
+</style>
+<main>
+<section class="wrap play">
+  <div>
+    <h2>調整看看</h2>
+    <p>把「穿透機率」調高，下面被擋住的層架也會開始積雪。</p>
+    <div class="shelves">
+      <div class="shelf snow-surface">最上層，最先接到雪</div>
+      <div class="shelf snow-surface">第二層，靠穿過來的雪</div>
+      <div class="shelf snow-surface">第三層，接到的更少</div>
+    </div>
+    <div class="shapes">
+      <div class="shape snow-surface">直角</div>
+      <div class="shape snow-surface" style="border-radius:28px">圓角</div>
+      <div class="shape snow-surface" style="border-radius:999px">膠囊</div>
+    </div>
+  </div>
+  <form class="panel snow-surface" id="panel" aria-label="雪的參數">
+    <div class="presets" id="presets"></div>
+    <div id="fields"></div>
+    <div class="checks">
+      <label><input type="checkbox" id="ground"> 底部積雪</label>
+      <label><input type="checkbox" id="interactive"> 滑鼠撥雪</label>
+      <label><input type="color" id="color"> 雪的顏色</label>
+    </div>
+    <div class="acts">
+      <button type="button" id="clear">清掉積雪</button>
+      <button type="button" id="toggle">暫停下雪</button>
+    </div>
+  </form>
+</section>
+
+<style>
+.code { background: var(--deep); padding-block: 72px 96px; }
+.code .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.box { position: relative; padding: 24px; border-radius: 12px; background: var(--night); }
+.box button { position: absolute; top: 12px; right: 12px; background: var(--night); }
+.box pre { min-height: 300px; padding-right: 72px; }
+.end { margin-top: 24px; color: var(--soft); }
+@media (max-width: 600px) { .box { padding: 68px 16px 16px; } .box pre { padding: 0; font-size: 13px; } }
+</style>
+<section class="code">
+  <div class="wrap">
+    <div class="head">
+      <h2>用目前的設定產生程式碼</h2>
+      <div class="tabs" id="tabs"></div>
+    </div>
+    <div class="box"><pre id="snippet" tabindex="0"></pre><button type="button" data-copy="snippet">複製</button></div>
+    <p class="end">完整的屬性說明在 <a href="https://github.com/ENPeiii/snowledge#屬性">GitHub 的 README</a>。</p>
+  </div>
+</section>
+</main>
+
+<snow-ledge id="snow" z-index="5"></snow-ledge>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const SURFACE = '.snow-surface';
+  const AVOID = 'h2, p, pre, .shelf, .shape, .panel, .install, .tabs';
+
+  const HOUSES = [
+    ['s', 190, '--slate', 1], ['n', 236, '--brick'], ['o', 214, '--pine', 0, 1], ['w', 176, '--cream', 1], ['l', 262, '--slate'],
+    ['e', 204, '--brick', 1], ['d', 240, '--cream', 0, 1], ['g', 186, '--pine', 1], ['e', 222, '--slate'],
+  ];
+  $('houses').innerHTML = HOUSES.map(([letter, h, color, chimney, arch]) => {
+    const light = color === '--cream';
+    return `<span aria-hidden="true" class="house snow-surface${arch ? ' arch' : ''}" style="--h:${h};--c:var(${color})${light ? ';--t:var(--deep);--w:#b5452f' : ''}">` +
+      `${chimney ? '<span class="chimney snow-surface"></span>' : ''}<b>${letter}</b><i></i></span>`;
+  }).join('');
+
+  // [屬性, 名稱, 最小, 最大, 間隔]
+  const RANGES = [
+    ['count', '雪花數量', 20, 600, 10],
+    ['growth', '積雪速度', 0.2, 6, 0.2],
+    ['passThrough', '穿透機率', 0, 1, 0.05],
+    ['initialDepth', '一開始的積雪（px）', 0, 40, 2],
+    ['maxDepth', '積雪高度上限（px）', 10, 100, 2],
+    ['brushRadius', '撥雪範圍（px）', 10, 70, 2],
+  ];
+  // 套件本身的預設值，跟它一樣的就不用寫進程式碼
+  const DEFAULTS = { count: 120, growth: 0.8, passThrough: 0, initialDepth: 0, maxDepth: 64, brushRadius: 24, ground: true, interactive: true, color: '#e9e9e8' };
+  const START = { ...DEFAULTS, count: 160, passThrough: 0.4, initialDepth: 14 };
+  const PRESETS = {
+    細雪: { count: 80, growth: 0.6 },
+    大雪: { count: 280, growth: 2 },
+    暴風雪: { count: 600, growth: 5 },
+  };
+  const FRAMEWORKS = ['Angular', 'React', 'Vue', 'Web Component'];
+
+  let state = { ...START };
+  let framework = 'Angular';
+  let on = true;
+
+  const snow = $('snow');
+  const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  const changed = () => Object.keys(DEFAULTS).filter((key) => state[key] !== DEFAULTS[key]);
+
+  $('fields').innerHTML = RANGES.map(([key, label, min, max, step]) =>
+    `<div class="field"><label for="${key}">${label}</label><output id="${key}-out" for="${key}"></output>` +
+    `<input type="range" id="${key}" min="${min}" max="${max}" step="${step}"></div>`).join('');
+  $('presets').innerHTML = Object.keys(PRESETS).map((name) => `<button type="button" data-preset="${name}">${name}</button>`).join('');
+  $('tabs').innerHTML = FRAMEWORKS.map((name) => `<button type="button" data-tab="${name}">${name}</button>`).join('');
+
+  function snippet() {
+    const lines = (write) => [write('surfaceSelector', SURFACE), ...changed().map((key) => write(key, state[key]))];
+    const isText = (value) => typeof value === 'string';
+    const tag = (open, items, close, pad) => `${pad}${open}\n${items.map((item) => `${pad}  ${item}`).join('\n')}\n${pad}${close}`;
+
+    if (framework === 'Angular') {
+      const items = lines((key, value) => (isText(value) ? `${key}="${value}"` : `[${key}]="${value}"`));
+      return `import { Component } from '@angular/core';\nimport { SnowLedge } from '@enpeiii/snowledge/angular';\n\n@Component({\n  selector: 'app-root',\n  imports: [SnowLedge],\n  template: \`\n${tag('<snow-ledge', items, '/>', '    ')}\n    <div class="snow-surface">這裡會積雪</div>\n  \`,\n})\nexport class App {}`;
+    }
+    if (framework === 'React') {
+      const items = lines((key, value) => (isText(value) ? `${key}="${value}"` : `${key}={${value}}`));
+      return `import { SnowLedge } from '@enpeiii/snowledge/react';\n\nexport default function App() {\n  return (\n    <>\n${tag('<SnowLedge', items, '/>', '      ')}\n      <div className="snow-surface">這裡會積雪</div>\n    </>\n  );\n}`;
+    }
+    if (framework === 'Vue') {
+      const items = lines((key, value) => (isText(value) ? `${kebab(key)}="${value}"` : `:${kebab(key)}="${value}"`));
+      return `<script setup lang="ts">\nimport { SnowLedge } from '@enpeiii/snowledge/vue';\n<\/script>\n\n<template>\n${tag('<SnowLedge', items, '/>', '  ')}\n  <div class="snow-surface">這裡會積雪</div>\n</template>`;
+    }
+    const items = lines((key, value) => `${kebab(key)}="${value}"`);
+    return `// main.ts\nimport '@enpeiii/snowledge/element';\n\n<!-- index.html -->\n${tag('<snow-ledge', items, '></snow-ledge>', '')}\n<div class="snow-surface">這裡會積雪</div>`;
+  }
+
+  function applySnow() {
+    snow.setAttribute('surface-selector', SURFACE);
+    snow.setAttribute('avoid-selector', AVOID);
+    for (const key of Object.keys(DEFAULTS)) snow.setAttribute(kebab(key), state[key]);
+  }
+
+  function render() {
+    for (const [key] of RANGES) {
+      $(key).value = state[key];
+      $(`${key}-out`).textContent = state[key];
+    }
+    $('ground').checked = state.ground;
+    $('interactive').checked = state.interactive;
+    $('color').value = state.color;
+    for (const button of document.querySelectorAll('[data-preset]')) {
+      const preset = PRESETS[button.dataset.preset];
+      button.setAttribute('aria-pressed', String(Object.keys(preset).every((key) => preset[key] === state[key])));
+    }
+    for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed', String(button.dataset.tab === framework));
+    $('snippet').textContent = snippet();
+    $('toggle').textContent = on ? '暫停下雪' : '繼續下雪';
+  }
+
+  // 改參數會重新開始下雪，拖曳滑桿時等停手再套用
+  let timer = 0;
+  function update(patch) {
+    state = { ...state, ...patch };
+    render();
+    clearTimeout(timer);
+    timer = setTimeout(applySnow, 180);
+  }
+
+  $('panel').addEventListener('submit', (e) => e.preventDefault());
+  $('panel').addEventListener('input', ({ target }) => {
+    if (target.type === 'range') update({ [target.id]: Number(target.value) });
+    else if (target.type === 'checkbox') update({ [target.id]: target.checked });
+    else update({ [target.id]: target.value });
+  });
+  $('presets').addEventListener('click', ({ target }) => {
+    const preset = PRESETS[target.dataset.preset];
+    if (preset) update(preset);
+  });
+  $('tabs').addEventListener('click', ({ target }) => {
+    if (!target.dataset.tab) return;
+    framework = target.dataset.tab;
+    render();
+  });
+  $('clear').addEventListener('click', () => snow.clear?.());
+  $('toggle').addEventListener('click', () => {
+    on = !on;
+    if (on) document.body.append(snow);
+    else snow.remove();
+    render();
+  });
+  document.addEventListener('click', async ({ target }) => {
+    const id = target.dataset?.copy;
+    if (!id) return;
+    try {
+      await navigator.clipboard.writeText($(id).textContent);
+      target.textContent = '已複製';
+    } catch {
+      getSelection().selectAllChildren($(id));
+      target.textContent = '請按 Ctrl+C';
+    }
+    setTimeout(() => { target.textContent = '複製'; }, 1600);
   });
 
-  // src/core/snow-engine.ts
-  var DEFAULTS = {
-    count: 120,
-    color: "#e9e9e8",
-    flakeColor: "",
-    groundDepth: 0,
-    pauseSelector: "",
-    surfaceSelector: "",
-    avoidSelector: "",
-    ground: true,
-    maxDepth: 64,
-    initialDepth: 0,
-    growth: 0.8,
-    passThrough: 0,
-    fps: 30,
-    interactive: true,
-    brushRadius: 24
-  };
-  var STEP = 4;
-  var BUMP = 10;
-  var MAX_SLOPE = 0.55;
-  var SHOULDER = 34;
-  var OVERHANG = 3;
-  var CLING = 0.87;
-  var EASE = 9;
-  var TONES = 16;
-  var GRAIN = 160;
-  var LIGHT_SLANT = 0.7;
-  var CELL = 10;
-  var SHAPES = 12;
-  var ANGLES = 48;
-  var MAX_CHIPS = 250;
-  var CHIP_GRAVITY = 260;
-  var RESCAN_MS = 500;
-  function createSnow(canvas, options = {}) {
-    const given = Object.entries(options).filter(([, value]) => value !== void 0);
-    const o = { ...DEFAULTS, ...Object.fromEntries(given) };
-    const context = canvas.getContext("2d");
-    if (!context) return { clear() {
-    }, destroy() {
-    } };
-    const ctx = context;
-    let width = 0;
-    let height = 0;
-    let dpr = 1;
-    let sprite = null;
-    const grains = makeGrains(ctx);
-    let flakes = [];
-    let piles = [];
-    let avoid = [];
-    let chips = [];
-    let pointer = null;
-    let frame = 0;
-    let last = 0;
-    let lastScan = -Infinity;
-    let paused = false;
-    function resize() {
-      const nextWidth = canvas.clientWidth || window.innerWidth;
-      const nextHeight = canvas.clientHeight || window.innerHeight;
-      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (sprite && nextWidth === width && nextHeight === height && nextDpr === dpr) return;
-      width = nextWidth;
-      height = nextHeight;
-      if (!sprite || nextDpr !== dpr) sprite = makeSprite(o.flakeColor || o.color, nextDpr);
-      dpr = nextDpr;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      lastScan = -Infinity;
-    }
-    function scan() {
-      const wanted = o.surfaceSelector ? Array.from(document.querySelectorAll(o.surfaceSelector)) : [];
-      if (o.ground) wanted.push(null);
-      const existing = new Map(piles.map((pile) => [pile.el, pile]));
-      const orphans = piles.filter((pile) => pile.el && !pile.el.isConnected);
-      const next = wanted.map((el) => {
-        const rect = el?.getBoundingClientRect();
-        const near = !rect || rect.bottom > -200 && rect.top < height + 200;
-        const corners = el && rect && near ? cornersOf(el, rect) : SQUARE;
-        const known = existing.get(el);
-        if (known) {
-          known.near = near;
-          if (near) known.corners = corners;
-          return known;
-        }
-        const twin = orphans.findIndex(
-          (p) => rect && Math.abs(p.left - rect.left) < 2 && Math.abs(p.top - rect.top) < 2 && Math.abs(p.width - rect.width) < 2
-        );
-        if (twin >= 0) return { ...orphans.splice(twin, 1)[0], el, near, corners };
-        const custom = el ? parseFloat(getComputedStyle(el).getPropertyValue("--snow-depth")) : NaN;
-        return {
-          el,
-          heights: new Float32Array(0),
-          shown: new Float32Array(0),
-          seed: Math.random() * 100,
-          left: 0,
-          top: 0,
-          width: 0,
-          visible: false,
-          limit: el ? custom >= 0 ? custom : o.maxDepth : o.groundDepth || o.maxDepth,
-          near,
-          corners
-        };
-      });
-      piles = next;
-      paused = !!o.pauseSelector && !!document.querySelector(o.pauseSelector);
-      avoid = (o.avoidSelector ? Array.from(document.querySelectorAll(o.avoidSelector)) : []).filter((el) => {
-        const rect = el.getBoundingClientRect();
-        return rect.width > 0 && rect.bottom > -200 && rect.top < height + 200;
-      });
-    }
-    function measure(pile) {
-      pile.visible = false;
-      if (!pile.near || pile.limit <= 0) return;
-      if (pile.el) {
-        const rect = pile.el.getBoundingClientRect();
-        pile.left = rect.left;
-        pile.top = rect.top;
-        pile.width = rect.width;
-      } else {
-        pile.left = 0;
-        pile.top = height;
-        pile.width = width;
-      }
-      pile.visible = pile.width > STEP * 4 && pile.top > 0 && pile.top - pile.limit <= height;
-      if (!pile.visible) return;
-      const size = Math.floor(pile.width / STEP) + 1;
-      if (pile.heights.length !== size) {
-        pile.heights = pile.heights.length ? resample(pile.heights, size) : initialHeights(size, Math.min(o.initialDepth, pile.limit * 0.6));
-        settle(pile, 0, size - 1);
-        pile.shown = surfaceOf(pile);
-      }
-    }
-    function limitAt(pile, i) {
-      const x = i * STEP;
-      const wave = 0.76 + 0.18 * Math.sin(x * 0.012 + pile.seed) + 0.06 * Math.sin(x * 0.027 + pile.seed * 2);
-      return pile.limit * wave;
-    }
-    function surfaceOf(pile) {
-      const surface = blur(pile.heights, 3, 3);
-      if (!pile.el) return surface;
-      const n = surface.length;
-      const [start2, end] = spanOf(pile);
-      for (let i = 0; i < n; i++) {
-        const x = i === n - 1 ? pile.width : i * STEP;
-        const edge = Math.max(0, Math.min(x - start2, end - x)) + OVERHANG;
-        const radius = Math.max(8, Math.min(SHOULDER, surface[i]));
-        const t = 1 - Math.min(1, edge / radius);
-        surface[i] *= Math.sqrt(1 - t * t);
-      }
-      return surface;
-    }
-    function ease(pile, dt) {
-      const target = surfaceOf(pile);
-      const k = 1 - Math.exp(-EASE * dt);
-      for (let i = 0; i < target.length; i++) pile.shown[i] += (target[i] - pile.shown[i]) * k;
-    }
-    function settle(pile, from, to) {
-      const h = pile.heights;
-      const start2 = Math.max(0, from);
-      const end = Math.min(h.length - 1, to);
-      const maxDiff = MAX_SLOPE * STEP;
-      for (let pass = 0; pass < 4; pass++) {
-        for (let i = start2; i < end; i++) {
-          const diff = h[i] - h[i + 1];
-          const excess = Math.abs(diff) - maxDiff;
-          if (excess <= 0) continue;
-          const move = Math.sign(diff) * excess / 2;
-          h[i] -= move;
-          h[i + 1] += move;
-        }
-      }
-      for (let i = start2; i <= end; i++) h[i] = Math.min(h[i], limitAt(pile, i));
-    }
-    function land(pile, x, size) {
-      const center = Math.round((x - pile.left) / STEP);
-      for (let k = -BUMP; k <= BUMP; k++) {
-        const i = center + k;
-        if (i < 0 || i >= pile.heights.length) continue;
-        const falloff = (1 + Math.cos(Math.PI * k / (BUMP + 1))) / 2;
-        const room = Math.max(0, 1 - pile.heights[i] / (limitAt(pile, i) || 1));
-        pile.heights[i] += o.growth * (size / 5) * falloff * room;
-      }
-      settle(pile, center - BUMP * 4, center + BUMP * 4);
-    }
-    function hit(x, fromY, toY) {
-      return piles.find((pile) => {
-        if (!pile.visible) return false;
-        const [start2, end] = spanOf(pile);
-        if (x < pile.left + start2 || x > pile.left + end) return false;
-        const i = Math.min(pile.heights.length - 1, Math.round((x - pile.left) / STEP));
-        const surface = pile.top + dropAt(pile, x - pile.left) - pile.shown[i];
-        return fromY <= surface && toY > surface && (!pile.el || Math.random() >= o.passThrough);
-      });
-    }
-    function carve(pile, x, y) {
-      const r = o.brushRadius;
-      const h = pile.heights;
-      const from = Math.max(0, Math.ceil((x - r - pile.left) / STEP));
-      const to = Math.min(h.length - 1, Math.floor((x + r - pile.left) / STEP));
-      let removed = 0;
-      for (let i = from; i <= to; i++) {
-        const dx = pile.left + i * STEP - x;
-        const half = Math.sqrt(Math.max(0, r * r - dx * dx));
-        const base = pile.top + dropAt(pile, i * STEP);
-        if (y - half > base) continue;
-        const left = Math.max(0, base - (y + half));
-        if (left >= h[i]) continue;
-        removed += (h[i] - left) * STEP;
-        h[i] = left;
-      }
-      if (removed > 0) settle(pile, from - BUMP, to + BUMP);
-      return removed;
-    }
-    function splash(x, y, vx, vy, removed) {
-      const amount = Math.min(9, Math.ceil(removed / 45), MAX_CHIPS - chips.length);
-      for (let i = 0; i < amount; i++) {
-        chips.push({
-          x: x + (Math.random() - 0.5) * o.brushRadius * 1.4,
-          y: y + (Math.random() - 0.5) * o.brushRadius,
-          vx: vx * (0.05 + Math.random() * 0.15) + (Math.random() - 0.5) * 50,
-          vy: vy * 0.1 - 20 - Math.random() * 60,
-          size: 3 + Math.random() * 4,
-          life: 0.7 + Math.random() * 0.7,
-          row: Math.floor(Math.random() * SHAPES)
-        });
-      }
-    }
-    function onPointerMove(event) {
-      if (reduced.matches || paused) return;
-      const now = performance.now();
-      const x = event.clientX;
-      const y = event.clientY;
-      const prev = pointer && now - pointer.t < 120 ? pointer : { x, y, t: now - 16 };
-      pointer = { x, y, t: now };
-      const seconds = Math.max(8e-3, (now - prev.t) / 1e3);
-      const clamp = (v) => Math.max(-900, Math.min(900, v));
-      const vx = clamp((x - prev.x) / seconds);
-      const vy = clamp((y - prev.y) / seconds);
-      const steps = Math.max(1, Math.ceil(Math.hypot(x - prev.x, y - prev.y) / (o.brushRadius / 2)));
-      for (let s = 1; s <= steps; s++) {
-        const px = prev.x + (x - prev.x) * s / steps;
-        const py = prev.y + (y - prev.y) * s / steps;
-        for (const pile of piles) {
-          if (!pile.visible) continue;
-          const removed = carve(pile, px, py);
-          if (removed > 2) splash(px, Math.min(py, pile.top), vx, vy, removed);
-        }
-      }
-    }
-    function drawChips(dt) {
-      const cell = CELL * dpr;
-      chips = chips.filter((c) => (c.life -= dt) > 0 && c.y < height + CELL);
-      for (const c of chips) {
-        c.vy += CHIP_GRAVITY * dt;
-        c.x += c.vx * dt;
-        c.y += c.vy * dt;
-        const col = Math.floor(c.life * 30) % ANGLES;
-        ctx.globalAlpha = Math.min(0.9, c.life * 1.6);
-        ctx.drawImage(
-          sprite,
-          col * cell,
-          c.row * cell,
-          cell,
-          cell,
-          c.x - c.size / 2,
-          c.y - c.size / 2,
-          c.size,
-          c.size
-        );
-      }
-    }
-    function outline(pile) {
-      const h = pile.shown;
-      const n = h.length;
-      const [start2, end] = spanOf(pile);
-      const base = (x) => dropAt(pile, x);
-      const depth = (x) => {
-        const at = Math.min(n - 1, x / STEP);
-        const lo = Math.floor(at);
-        return h[lo] + (h[Math.min(n - 1, lo + 1)] - h[lo]) * (at - lo);
-      };
-      const thick = (x) => Math.min(1, depth(x) / 10);
-      const lip = (x) => {
-        if (!pile.el) return 0;
-        const corner = x < pile.width / 2 ? pile.corners[0] : pile.corners[1];
-        const bend = corner.y ? Math.min(1, base(x) / (corner.y * (1 - Math.cos(CLING)))) : 0;
-        return thick(x) * (3 + 2 * Math.sin(x * 0.034 + pile.seed)) * (1 - 0.6 * bend);
-      };
-      const outL = pile.el ? OVERHANG * thick(start2) : 0;
-      const outR = pile.el ? OVERHANG * thick(end) : 0;
-      const xs = [start2];
-      for (let i = 1; i < n - 1; i++) if (i * STEP > start2 + 1 && i * STEP < end - 1) xs.push(i * STEP);
-      xs.push(end);
-      const top = (x) => base(x) - depth(x);
-      const path = new Path2D();
-      path.moveTo(start2 - outL, base(start2));
-      path.quadraticCurveTo(start2 - outL, base(start2) - depth(start2) * 0.7, start2, top(start2));
-      for (let i = 0; i < xs.length - 1; i++) {
-        path.quadraticCurveTo(xs[i], top(xs[i]), (xs[i] + xs[i + 1]) / 2, (top(xs[i]) + top(xs[i + 1])) / 2);
-      }
-      path.lineTo(end, top(end));
-      path.quadraticCurveTo(end + outR, base(end) - depth(end) * 0.7, end + outR, base(end));
-      path.quadraticCurveTo(end + outR, base(end) + lip(end), end, base(end) + lip(end));
-      for (let i = xs.length - 1; i > 0; i--) {
-        const curved = base(xs[i]) > 0 || base(xs[i - 1]) > 0;
-        const parts = curved ? STEP : 1;
-        for (let k = 1; k <= parts; k++) {
-          const x = xs[i] + (xs[i - 1] - xs[i]) * k / parts;
-          path.lineTo(x, base(x) + lip(x));
-        }
-      }
-      path.quadraticCurveTo(start2 - outL, base(start2) + lip(start2), start2 - outL, base(start2));
-      path.closePath();
-      return path;
-    }
-    function drawPile(pile) {
-      const path = outline(pile);
-      ctx.save();
-      ctx.translate(pile.left, pile.top);
-      ctx.globalAlpha = 1;
-      if (pile.el) {
-        ctx.save();
-        ctx.translate(0, 1.2);
-        ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
-        ctx.fill(path);
-        ctx.restore();
-      }
-      ctx.fillStyle = o.color;
-      ctx.fill(path);
-      ctx.clip(path);
-      drawTones(pile);
-      ctx.restore();
-    }
-    function drawTones(pile) {
-      const broad = blur(pile.shown.map((h, i) => h - dropAt(pile, i * STEP)), 8, 2);
-      const n = broad.length;
-      const toneAt = (i) => {
-        const c = Math.max(0, Math.min(n - 1, i));
-        const slope = (broad[Math.min(n - 1, c + 2)] - broad[Math.max(0, c - 2)]) / (STEP * 4);
-        const drift = 0.16 * Math.sin(i * STEP * 0.016 + pile.seed * 3);
-        const t = Math.max(0, Math.min(1, 0.52 - slope * 1.5 + drift));
-        return Math.round(t * t * (3 - 2 * t) * (TONES - 1));
-      };
-      const up = pile.limit + 10;
-      const down = 8 + Math.max(...pile.corners.map((c) => c.y * (1 - Math.cos(CLING))));
-      const first = -Math.ceil(up * LIGHT_SLANT / STEP) - 2;
-      const last2 = n + Math.ceil(down * LIGHT_SLANT / STEP) + 2;
-      let from = first;
-      let tone = toneAt(first);
-      for (let i = first + 1; i <= last2; i++) {
-        const next = i === last2 ? -1 : toneAt(i);
-        if (next === tone) continue;
-        const pattern = grains[tone];
-        if (pattern) {
-          const a = from * STEP;
-          const b = i * STEP;
-          ctx.fillStyle = pattern;
-          ctx.beginPath();
-          ctx.moveTo(a - down * LIGHT_SLANT, down);
-          ctx.lineTo(b - down * LIGHT_SLANT, down);
-          ctx.lineTo(b + up * LIGHT_SLANT, -up);
-          ctx.lineTo(a + up * LIGHT_SLANT, -up);
-          ctx.fill();
-        }
-        from = i;
-        tone = next;
-      }
-    }
-    function tick(now) {
-      frame = requestAnimationFrame(tick);
-      const interval = 1e3 / o.fps;
-      if (now - last < interval - 2) return;
-      const dt = Math.min((now - last) / 1e3, 0.1);
-      last = now;
-      if (now - lastScan > RESCAN_MS) {
-        scan();
-        lastScan = now;
-      }
-      if (paused) {
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        return;
-      }
-      piles.forEach(measure);
-      for (const pile of piles) if (pile.visible) ease(pile, dt);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-      for (const f of flakes) {
-        const fromY = f.y;
-        f.y += f.vy * dt;
-        f.x += Math.sin(now / 1500 + f.phase) * f.sway * dt;
-        const pile = hit(f.x, fromY, f.y);
-        if (pile) land(pile, f.x, f.size);
-        if (pile || f.y > height + CELL) {
-          f.y = -CELL;
-          f.x = Math.random() * width;
-          continue;
-        }
-        const turn = Math.floor(now / 1e3 * f.spin + f.phase * 8);
-        const col = (turn % ANGLES + ANGLES) % ANGLES;
-        const cell = CELL * dpr;
-        ctx.globalAlpha = f.alpha;
-        ctx.drawImage(
-          sprite,
-          col * cell,
-          f.row * cell,
-          cell,
-          cell,
-          f.x - f.size / 2,
-          f.y - f.size / 2,
-          f.size,
-          f.size
-        );
-      }
-      for (const el of avoid) {
-        const r = el.getBoundingClientRect();
-        ctx.clearRect(r.left, r.top, r.width, r.height);
-      }
-      for (const pile of piles) if (pile.visible) drawPile(pile);
-      drawChips(dt);
-    }
-    function start() {
-      cancelAnimationFrame(frame);
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
-    }
-    function stop() {
-      cancelAnimationFrame(frame);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onMotionChange = () => reduced.matches ? stop() : start();
-    const rescan = () => {
-      lastScan = -Infinity;
-    };
-    const watcher = new MutationObserver(rescan);
-    watcher.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-    window.addEventListener("scroll", rescan, { passive: true });
-    resize();
-    flakes = Array.from({ length: o.count }, () => makeFlake(width, height));
-    window.addEventListener("resize", resize);
-    const sizeWatcher = new ResizeObserver(resize);
-    sizeWatcher.observe(canvas);
-    if (o.interactive) window.addEventListener("pointermove", onPointerMove, { passive: true });
-    reduced.addEventListener("change", onMotionChange);
-    onMotionChange();
-    return {
-      clear() {
-        for (const pile of piles) pile.heights.fill(0);
-      },
-      destroy() {
-        stop();
-        watcher.disconnect();
-        window.removeEventListener("scroll", rescan);
-        sizeWatcher.disconnect();
-        window.removeEventListener("resize", resize);
-        window.removeEventListener("pointermove", onPointerMove);
-        reduced.removeEventListener("change", onMotionChange);
-      }
-    };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const showNote = () => { $('reduced').hidden = !reduced.matches; };
+  reduced.addEventListener('change', showNote);
+
+  function start(saved) {
+    if (saved?.state) state = { ...START, ...saved.state };
+    if (FRAMEWORKS.includes(saved?.framework)) framework = saved.framework;
+    showNote();
+    render();
+    applySnow();
   }
-  var SQUARE = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
-  function cornersOf(el, rect) {
-    const style = getComputedStyle(el);
-    const read = (value) => {
-      const [h, v = h] = value.split(" ");
-      const px = (part, side) => (parseFloat(part) || 0) * (part.endsWith("%") ? side / 100 : 1);
-      return { x: px(h, rect.width), y: px(v, rect.height) };
-    };
-    const tl = read(style.borderTopLeftRadius);
-    const tr = read(style.borderTopRightRadius);
-    const bl = read(style.borderBottomLeftRadius);
-    const br = read(style.borderBottomRightRadius);
-    const fit = Math.min(
-      1,
-      rect.width / (tl.x + tr.x || 1),
-      rect.width / (bl.x + br.x || 1),
-      rect.height / (tl.y + bl.y || 1),
-      rect.height / (tr.y + br.y || 1)
-    );
-    const scale = (c) => c.x > 0 && c.y > 0 ? { x: c.x * fit, y: c.y * fit } : SQUARE[0];
-    return [scale(tl), scale(tr)];
-  }
-  function spanOf(pile) {
-    const cut = 1 - Math.sin(CLING);
-    return [pile.corners[0].x * cut, pile.width - pile.corners[1].x * cut];
-  }
-  function dropAt(pile, x) {
-    const [l, r] = pile.corners;
-    const [corner, into] = x < l.x ? [l, l.x - x] : x > pile.width - r.x ? [r, x - (pile.width - r.x)] : [null, 0];
-    if (!corner) return 0;
-    const t = Math.min(1, into / corner.x);
-    return corner.y * (1 - Math.sqrt(1 - t * t));
-  }
-  function makeFlake(width, height) {
-    const depth = Math.random();
-    return {
-      x: Math.random() * width,
-      y: Math.random() * height,
-      size: 3.8 + depth * 2.6,
-      alpha: 0.4 + depth * 0.25,
-      vy: 15 + depth * 19,
-      phase: Math.random() * Math.PI * 2,
-      sway: 3 + Math.random() * 6,
-      spin: (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 3),
-      row: Math.floor(Math.random() * SHAPES)
-    };
-  }
-  function initialHeights(size, depth) {
-    const seed = Math.random() * 100;
-    return Float32Array.from({ length: size }, (_, i) => {
-      const wave = Math.sin(i * STEP * 0.012 + seed) * 0.4 + Math.sin(i * STEP * 0.027 + seed * 2) * 0.12;
-      return depth * (1 + wave);
-    });
-  }
-  function blur(source, radius, passes) {
-    const n = source.length;
-    let from = Float32Array.from(source);
-    let to = new Float32Array(n);
-    const at = (i) => from[Math.max(0, Math.min(n - 1, i))];
-    for (let pass = 0; pass < passes; pass++) {
-      let sum = 0;
-      for (let k = -radius; k <= radius; k++) sum += at(k);
-      for (let i = 0; i < n; i++) {
-        to[i] = sum / (radius * 2 + 1);
-        sum += at(i + radius + 1) - at(i - radius);
-      }
-      [from, to] = [to, from];
-    }
-    return from;
-  }
-  function makeGrains(ctx) {
-    const noise = Float32Array.from({ length: GRAIN * GRAIN }, () => Math.random());
-    return Array.from({ length: TONES }, (_, tone) => {
-      if (tone === 0) return null;
-      const density = tone / (TONES - 1);
-      const tile = document.createElement("canvas");
-      tile.width = tile.height = GRAIN;
-      const g = tile.getContext("2d");
-      const image = g.createImageData(GRAIN, GRAIN);
-      noise.forEach((value, i) => {
-        const alpha = Math.max(0, Math.min(1, (density - value) * 3 + 0.15 * density));
-        image.data.set([78, 78, 80, alpha * 24], i * 4);
-      });
-      g.putImageData(image, 0, 0);
-      return ctx.createPattern(tile, "repeat");
-    });
-  }
-  function resample(old, size) {
-    return Float32Array.from({ length: size }, (_, i) => {
-      const at = i / Math.max(1, size - 1) * (old.length - 1);
-      const lo = Math.floor(at);
-      const hi = Math.min(old.length - 1, lo + 1);
-      return old[lo] + (old[hi] - old[lo]) * (at - lo);
-    });
-  }
-  function makeSprite(color, dpr) {
-    const sheet = document.createElement("canvas");
-    sheet.width = ANGLES * CELL * dpr;
-    sheet.height = SHAPES * CELL * dpr;
-    const g = sheet.getContext("2d");
-    g.scale(dpr, dpr);
-    g.fillStyle = color;
-    for (let row = 0; row < SHAPES; row++) {
-      const corners = 5 + Math.floor(Math.random() * 3);
-      const radii = Array.from({ length: corners }, () => 1.8 + Math.random() * 2.4);
-      for (let col = 0; col < ANGLES; col++) {
-        const angle = col / ANGLES * Math.PI * 2;
-        g.save();
-        g.translate((col + 0.5) * CELL, (row + 0.5) * CELL);
-        g.rotate(angle);
-        g.scale(1, 0.4 + 0.45 * Math.abs(Math.cos(angle)));
-        g.beginPath();
-        radii.forEach((r, i) => {
-          const a = i / corners * Math.PI * 2;
-          g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-        });
-        g.closePath();
-        g.fill();
-        g.restore();
-      }
-    }
-    return sheet;
-  }
-  return __toCommonJS(index_exports);
-})();
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => ({ state, framework }));
+  if (hot?.ready) hot.ready(start);
+  else start(hot?.data);
+}
 </script>
-<script>
-  const canvas = document.getElementById('snow');
-  const heavyButton = document.getElementById('heavy');
-  const base = { surfaceSelector: '.surface', avoidSelector: 'h1, button', initialDepth: 40 };
-  let heavy = false;
-  let snow = Snow.createSnow(canvas, base);
-  document.getElementById('clear').onclick = () => snow.clear();
-  heavyButton.onclick = () => {
-    heavy = !heavy;
-    snow.destroy();
-    snow = Snow.createSnow(canvas, heavy ? { ...base, count: 400, growth: 2 } : base);
-    heavyButton.textContent = heavy ? '下小一點' : '下大一點';
-    heavyButton.setAttribute('aria-pressed', String(heavy));
-  };
-</script>
+<script type="module" src="../dist/element/index.js"></script>
 </body>
 </html>

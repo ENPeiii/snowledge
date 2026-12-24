@@ -136,6 +136,12 @@ npm run compile
 
 其他專案是直接從 GitHub 安裝 `dist`，所以改完 `src` 要重新執行 `npm run compile`，並把 `dist` 一起提交。
 
-`demo/index.html` 可以直接用瀏覽器打開看效果。
+展示頁在 `demo/index.html`。它會讀取 `dist`，要用本機伺服器開，直接點兩下檔案不會下雪：
+
+```bash
+npx serve .
+```
+
+然後打開 `http://localhost:3000/demo/`。
 
 編譯指令刻意不叫 `build`：npm 從 git 安裝時，看到 `build` 會把所有開發工具一起裝進來。
