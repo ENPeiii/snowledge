@@ -1,0 +1,47 @@
+name: Deploy demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # 可以在 Actions 頁面手動執行
+
+# 連續推送時只部署最後一次
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run compile
+      - name: 組成網站
+        run: |
+          mkdir _site
+          cp -r dist _site/dist
+          sed 's#\.\./dist/#./dist/#' demo/index.html > _site/index.html
+          grep -q 'src="./dist/element/index.js"' _site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

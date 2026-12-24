@@ -2,6 +2,8 @@
 
 下雪、積雪、滑鼠撥雪效果，提供 Angular、React、Vue 元件與 Web Component。純 Canvas 2D，沒有執行期相依套件。
 
+**[線上展示](https://enpeiii.github.io/snowledge/)**
+
 - 雪花落在指定元素的上緣會慢慢堆高，滑鼠掃過會撥開
 - 不會擋住點擊
 - 系統開啟「減少動態效果」時自動停用
@@ -136,7 +138,7 @@ npm run compile
 
 其他專案是直接從 GitHub 安裝 `dist`，所以改完 `src` 要重新執行 `npm run compile`，並把 `dist` 一起提交。
 
-展示頁在 `demo/index.html`。它會讀取 `dist`，要用本機伺服器開，直接點兩下檔案不會下雪：
+展示頁在 `demo/index.html`，推到 `main` 後會由 GitHub Actions 自動部署。在本機看的話，它會讀取 `dist`，要用本機伺服器開，直接點兩下檔案不會下雪：
 
 ```bash
 npx serve .
