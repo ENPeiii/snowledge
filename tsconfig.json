@@ -12,5 +12,5 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "include": ["src/core", "src/react"]
+  "include": ["src/core", "src/react", "src/element"]
 }
