@@ -91,6 +91,15 @@ interface Pile {
   corners: [Corner, Corner];
   /** 會跟著頁面捲動；固定在視窗上或在內層捲動區塊裡的不算 */
   scrolls: boolean;
+  /** 上次算好的輪廓，以及當時的雪面 */
+  traced?: { lines: Outline; tones: Float32Array; shown: Float32Array; width: number; corners: string };
+}
+
+interface Outline {
+  shape: Path2D;
+  halos: Path2D[];
+  under: Path2D;
+  powder: Path2D;
 }
 
 const DEFAULTS: Required<SnowOptions> = {
@@ -411,7 +420,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   }
 
   /** 雪堆輪廓，座標原點在元素左上角。底邊貼著元素上緣，遇到圓角就跟著彎 */
-  function outline(pile: Pile): { shape: Path2D; halos: Path2D[]; under: Path2D; powder: Path2D } {
+  function outline(pile: Pile): Outline {
     const h = pile.shown;
     const n = h.length;
     const [start, end] = spanOf(pile);
@@ -520,8 +529,23 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
     return { x: moved.left, y: moved.top };
   }
 
+  /** 雪面幾乎沒變就沿用上次的輪廓，多數雪堆大部分時間都是靜止的 */
+  function traceOf(pile: Pile): NonNullable<Pile['traced']> {
+    const { shown, width: w, traced } = pile;
+    const corners = pile.corners.map((c) => `${c.x},${c.y}`).join();
+    const same =
+      traced?.width === w &&
+      traced.corners === corners &&
+      traced.shown.length === shown.length &&
+      shown.every((h, i) => Math.abs(h - traced.shown[i]) < 0.06);
+    if (same) return traced;
+    const tones = blur(shown.map((h, i) => h - dropAt(pile, i * STEP)), 8, 2);
+    return (pile.traced = { lines: outline(pile), tones, shown: Float32Array.from(shown), width: w, corners });
+  }
+
   function drawPile(pile: Pile): void {
-    const { shape, halos, under, powder } = outline(pile);
+    const { lines, tones } = traceOf(pile);
+    const { shape, halos, under, powder } = lines;
     out.save();
     out.translate(pile.left, pile.top);
     out.globalAlpha = 1;
@@ -547,7 +571,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
     out.fill(powder);
     out.globalAlpha = 1;
     out.clip(shape);
-    drawTones(pile);
+    drawTones(pile, tones);
     if (pile.el) {
       // 靠近底邊慢慢變暗，看起來才有厚度
       out.strokeStyle = 'rgba(62, 74, 92, 0.024)';
@@ -560,8 +584,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   }
 
   /** 光從左上來：朝左的坡亮、朝右的坡暗，中間用顆粒疏密過渡 */
-  function drawTones(pile: Pile): void {
-    const broad = blur(pile.shown.map((h, i) => h - dropAt(pile, i * STEP)), 8, 2);
+  function drawTones(pile: Pile, broad: Float32Array): void {
     const n = broad.length;
     const toneAt = (i: number): number => {
       const c = Math.max(0, Math.min(n - 1, i));

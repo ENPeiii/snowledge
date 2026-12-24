@@ -419,8 +419,22 @@ export function createSnow(canvas, options = {}) {
         const moved = bank.getBoundingClientRect();
         return { x: moved.left, y: moved.top };
     }
+    /** 雪面幾乎沒變就沿用上次的輪廓，多數雪堆大部分時間都是靜止的 */
+    function traceOf(pile) {
+        const { shown, width: w, traced } = pile;
+        const corners = pile.corners.map((c) => `${c.x},${c.y}`).join();
+        const same = traced?.width === w &&
+            traced.corners === corners &&
+            traced.shown.length === shown.length &&
+            shown.every((h, i) => Math.abs(h - traced.shown[i]) < 0.06);
+        if (same)
+            return traced;
+        const tones = blur(shown.map((h, i) => h - dropAt(pile, i * STEP)), 8, 2);
+        return (pile.traced = { lines: outline(pile), tones, shown: Float32Array.from(shown), width: w, corners });
+    }
     function drawPile(pile) {
-        const { shape, halos, under, powder } = outline(pile);
+        const { lines, tones } = traceOf(pile);
+        const { shape, halos, under, powder } = lines;
         out.save();
         out.translate(pile.left, pile.top);
         out.globalAlpha = 1;
@@ -446,7 +460,7 @@ export function createSnow(canvas, options = {}) {
         out.fill(powder);
         out.globalAlpha = 1;
         out.clip(shape);
-        drawTones(pile);
+        drawTones(pile, tones);
         if (pile.el) {
             // 靠近底邊慢慢變暗，看起來才有厚度
             out.strokeStyle = 'rgba(62, 74, 92, 0.024)';
@@ -458,8 +472,7 @@ export function createSnow(canvas, options = {}) {
         out.restore();
     }
     /** 光從左上來：朝左的坡亮、朝右的坡暗，中間用顆粒疏密過渡 */
-    function drawTones(pile) {
-        const broad = blur(pile.shown.map((h, i) => h - dropAt(pile, i * STEP)), 8, 2);
+    function drawTones(pile, broad) {
         const n = broad.length;
         const toneAt = (i) => {
             const c = Math.max(0, Math.min(n - 1, i));
