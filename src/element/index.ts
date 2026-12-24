@@ -46,9 +46,9 @@ function sharedSheet(): CSSStyleSheet {
 const Base = globalThis.HTMLElement ?? (class {} as typeof HTMLElement);
 
 /**
- * <snow-effect surface-selector=".card" avoid-selector="h1"></snow-effect>
+ * <snow-ledge surface-selector=".card" avoid-selector="h1"></snow-ledge>
  */
-export class SnowEffectElement extends Base {
+export class SnowLedgeElement extends Base {
   static readonly observedAttributes = ['z-index', ...Object.keys(OPTIONS).map(toAttribute)];
 
   readonly #canvas: HTMLCanvasElement;
@@ -116,10 +116,10 @@ export class SnowEffectElement extends Base {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'snow-effect': SnowEffectElement;
+    'snow-ledge': SnowLedgeElement;
   }
 }
 
-if (globalThis.customElements && !customElements.get('snow-effect')) {
-  customElements.define('snow-effect', SnowEffectElement);
+if (globalThis.customElements && !customElements.get('snow-ledge')) {
+  customElements.define('snow-ledge', SnowLedgeElement);
 }

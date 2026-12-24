@@ -41,9 +41,9 @@ function sharedSheet() {
 const Base = globalThis.HTMLElement ?? class {
 };
 /**
- * <snow-effect surface-selector=".card" avoid-selector="h1"></snow-effect>
+ * <snow-ledge surface-selector=".card" avoid-selector="h1"></snow-ledge>
  */
-export class SnowEffectElement extends Base {
+export class SnowLedgeElement extends Base {
     static observedAttributes = ['z-index', ...Object.keys(OPTIONS).map(toAttribute)];
     #canvas;
     #snow;
@@ -101,6 +101,6 @@ export class SnowEffectElement extends Base {
         return Object.fromEntries(entries);
     }
 }
-if (globalThis.customElements && !customElements.get('snow-effect')) {
-    customElements.define('snow-effect', SnowEffectElement);
+if (globalThis.customElements && !customElements.get('snow-ledge')) {
+    customElements.define('snow-ledge', SnowLedgeElement);
 }

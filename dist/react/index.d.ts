@@ -1,2 +1,2 @@
-export { SnowEffect } from './SnowEffect.js';
-export type { SnowEffectProps } from './SnowEffect.js';
+export { SnowLedge } from './SnowLedge.js';
+export type { SnowLedgeProps } from './SnowLedge.js';

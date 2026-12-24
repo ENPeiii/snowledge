@@ -1,1 +1,1 @@
-export { SnowEffect } from './snow-effect.js';
+export { SnowLedge } from './snow-ledge.js';

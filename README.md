@@ -1,4 +1,4 @@
-# snow-effect
+# snowledge
 
 下雪、積雪、滑鼠撥雪效果，提供 Angular、React、Vue 元件與 Web Component。純 Canvas 2D，沒有執行期相依套件。
 
@@ -9,26 +9,26 @@
 ## 安裝
 
 ```bash
-npm install github:ENPeiii/snow-effect
+npm install github:ENPeiii/snowledge
 ```
 
 | 引入路徑 | 需要 |
 |---|---|
-| `@enpeiii/snow-effect/angular` | Angular 22 以上 |
-| `@enpeiii/snow-effect/react` | React 18 以上 |
-| `@enpeiii/snow-effect/vue` | Vue 3.5 以上 |
-| `@enpeiii/snow-effect/element` | 不需要框架 |
+| `@enpeiii/snowledge/angular` | Angular 22 以上 |
+| `@enpeiii/snowledge/react` | React 18 以上 |
+| `@enpeiii/snowledge/vue` | Vue 3.5 以上 |
+| `@enpeiii/snowledge/element` | 不需要框架 |
 
 ## Angular
 
 ```ts
-import { SnowEffect } from '@enpeiii/snow-effect/angular';
+import { SnowLedge } from '@enpeiii/snowledge/angular';
 
 @Component({
   selector: 'app-root',
-  imports: [SnowEffect],
+  imports: [SnowLedge],
   template: `
-    <app-snow-effect surfaceSelector=".snow-surface" avoidSelector="h1, button" />
+    <snow-ledge surfaceSelector=".snow-surface" avoidSelector="h1, button" />
     <div class="snow-surface">這張卡片會積雪</div>
   `,
 })
@@ -38,12 +38,12 @@ export class App {}
 ## React
 
 ```tsx
-import { SnowEffect } from '@enpeiii/snow-effect/react';
+import { SnowLedge } from '@enpeiii/snowledge/react';
 
 export default function App() {
   return (
     <>
-      <SnowEffect surfaceSelector=".snow-surface" avoidSelector="h1, button" />
+      <SnowLedge surfaceSelector=".snow-surface" avoidSelector="h1, button" />
       <div className="snow-surface">這張卡片會積雪</div>
     </>
   );
@@ -54,37 +54,37 @@ export default function App() {
 
 ```vue
 <script setup lang="ts">
-import { SnowEffect } from '@enpeiii/snow-effect/vue';
+import { SnowLedge } from '@enpeiii/snowledge/vue';
 </script>
 
 <template>
-  <SnowEffect surface-selector=".snow-surface" avoid-selector="h1, button" />
+  <SnowLedge surface-selector=".snow-surface" avoid-selector="h1, button" />
   <div class="snow-surface">這張卡片會積雪</div>
 </template>
 ```
 
 ## Web Component
 
-import 之後就會註冊 `<snow-effect>` 標籤：
+import 之後就會註冊 `<snow-ledge>` 標籤：
 
 ```ts
-import '@enpeiii/snow-effect/element';
+import '@enpeiii/snowledge/element';
 ```
 
 ```html
-<snow-effect surface-selector=".snow-surface" avoid-selector="h1, button"></snow-effect>
+<snow-ledge surface-selector=".snow-surface" avoid-selector="h1, button"></snow-ledge>
 <div class="snow-surface">這張卡片會積雪</div>
 ```
 
 沒有打包工具的純 HTML 頁面，可以直接從 CDN 載入：
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/ENPeiii/snow-effect@main/dist/element/index.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ENPeiii/snowledge@main/dist/element/index.js"></script>
 ```
 
 屬性一律用 kebab-case，要關掉的布林值寫成 `ground="false"`。改屬性會自動套用。
 
-整個畫面只要放一個 `SnowEffect`，它會搜尋整個頁面。Web Component 內部（shadow DOM）的元素搜尋不到。
+整個畫面只要放一個 `SnowLedge`，它會搜尋整個頁面。Web Component 內部（shadow DOM）的元素搜尋不到。
 
 ## 清掉積雪
 

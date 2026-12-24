@@ -1,1 +1,1 @@
-export { default as SnowEffect } from './SnowEffect.vue';
+export { default as SnowLedge } from './SnowLedge.vue';

@@ -2,10 +2,10 @@ import { Component, ElementRef, afterRenderEffect, computed, input, viewChild } 
 import { createSnow, type SnowHandle, type SnowOptions } from '../core/snow-engine.js';
 
 /**
- * <app-snow-effect surfaceSelector=".card" avoidSelector="h1" />
+ * <snow-ledge surfaceSelector=".card" avoidSelector="h1" />
  */
 @Component({
-  selector: 'app-snow-effect',
+  selector: 'snow-ledge',
   template: `<canvas #canvas aria-hidden="true" [style.z-index]="zIndex()"></canvas>`,
   styles: `
     canvas {
@@ -17,7 +17,7 @@ import { createSnow, type SnowHandle, type SnowOptions } from '../core/snow-engi
     }
   `,
 })
-export class SnowEffect {
+export class SnowLedge {
   readonly count = input<number>();
   readonly color = input<string>();
   readonly flakeColor = input<string>();

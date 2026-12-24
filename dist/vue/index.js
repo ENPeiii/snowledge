@@ -1,8 +1,8 @@
 import { createElementBlock, createPropsRestProxy, defineComponent, normalizeStyle, onWatcherCleanup, openBlock, shallowRef, useTemplateRef, watchEffect } from "vue";
 import { createSnow } from "../core/snow-engine.js";
-// src/vue/SnowEffect.vue
-var SnowEffect_default = /*@__PURE__*/ defineComponent({
-	__name: "SnowEffect",
+// src/vue/SnowLedge.vue
+var SnowLedge_default = /*@__PURE__*/ defineComponent({
+	__name: "SnowLedge",
 	props: {
 		zIndex: { default: 50 },
 		count: {},
@@ -64,4 +64,4 @@ clear: () => snow.value?.clear() });
 		};
 	}
 });
-export { SnowEffect_default as SnowEffect };
+export { SnowLedge_default as SnowLedge };

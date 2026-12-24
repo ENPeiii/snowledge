@@ -3,9 +3,9 @@ declare const Base: {
     prototype: HTMLElement;
 };
 /**
- * <snow-effect surface-selector=".card" avoid-selector="h1"></snow-effect>
+ * <snow-ledge surface-selector=".card" avoid-selector="h1"></snow-ledge>
  */
-export declare class SnowEffectElement extends Base {
+export declare class SnowLedgeElement extends Base {
     #private;
     static readonly observedAttributes: string[];
     constructor();
@@ -19,7 +19,7 @@ export declare class SnowEffectElement extends Base {
 }
 declare global {
     interface HTMLElementTagNameMap {
-        'snow-effect': SnowEffectElement;
+        'snow-ledge': SnowLedgeElement;
     }
 }
 export {};

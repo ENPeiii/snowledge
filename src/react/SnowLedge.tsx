@@ -3,7 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { createSnow, type SnowOptions } from '../core/snow-engine.js';
 
-export interface SnowEffectProps extends SnowOptions {
+export interface SnowLedgeProps extends SnowOptions {
   zIndex?: number;
 }
 
@@ -16,9 +16,9 @@ const baseStyle: CSSProperties = {
 };
 
 /**
- * <SnowEffect surfaceSelector=".card" avoidSelector="h1" />
+ * <SnowLedge surfaceSelector=".card" avoidSelector="h1" />
  */
-export function SnowEffect({ zIndex = 50, ...options }: SnowEffectProps) {
+export function SnowLedge({ zIndex = 50, ...options }: SnowLedgeProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const key = JSON.stringify(options); // 內容真的變了才重新啟動
 

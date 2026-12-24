@@ -10,9 +10,9 @@ const baseStyle = {
     pointerEvents: 'none',
 };
 /**
- * <SnowEffect surfaceSelector=".card" avoidSelector="h1" />
+ * <SnowLedge surfaceSelector=".card" avoidSelector="h1" />
  */
-export function SnowEffect({ zIndex = 50, ...options }) {
+export function SnowLedge({ zIndex = 50, ...options }) {
     const canvasRef = useRef(null);
     const key = JSON.stringify(options); // 內容真的變了才重新啟動
     useEffect(() => {
