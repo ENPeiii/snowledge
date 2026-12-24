@@ -147,9 +147,13 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   let paused = false;
 
   function resize(): void {
-    width = window.innerWidth;
-    height = window.innerHeight;
+    // 用 canvas 實際顯示的大小：window.innerWidth 會把捲軸也算進去，雪會歪掉
+    const nextWidth = canvas.clientWidth || window.innerWidth;
+    const nextHeight = canvas.clientHeight || window.innerHeight;
     const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (sprite && nextWidth === width && nextHeight === height && nextDpr === dpr) return;
+    width = nextWidth;
+    height = nextHeight;
     if (!sprite || nextDpr !== dpr) sprite = makeSprite(o.flakeColor || o.color, nextDpr);
     dpr = nextDpr;
     canvas.width = Math.round(width * dpr);
@@ -567,6 +571,9 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   resize();
   flakes = Array.from({ length: o.count }, () => makeFlake(width, height));
   window.addEventListener('resize', resize);
+  // 捲軸出現或消失時不會觸發 window 的 resize
+  const sizeWatcher = new ResizeObserver(resize);
+  sizeWatcher.observe(canvas);
   if (o.interactive) window.addEventListener('pointermove', onPointerMove, { passive: true });
   reduced.addEventListener('change', onMotionChange);
   onMotionChange();
@@ -579,6 +586,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
       stop();
       watcher.disconnect();
       window.removeEventListener('scroll', rescan);
+      sizeWatcher.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       reduced.removeEventListener('change', onMotionChange);
