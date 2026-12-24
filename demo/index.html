@@ -119,6 +119,13 @@ pre { margin: 0; font: 14px/1.7 "JetBrains Mono", Consolas, monospace; overflow-
 .box { position: relative; padding: 24px; border-radius: 12px; background: var(--night); }
 .box button { position: absolute; top: 12px; right: 12px; background: var(--night); }
 .box pre { min-height: 300px; padding-right: 72px; }
+.t-comment { color: #93a6b0; }
+.t-string { color: #f2d79a; }
+.t-tag { color: #f59a84; }
+.t-attr { color: #94d3c0; }
+.t-key { color: #a8cbe6; }
+.t-type { color: #f3b98c; }
+.t-num { color: #f3b98c; }
 .end { margin-top: 24px; color: var(--soft); }
 @media (max-width: 600px) { .box { padding: 68px 16px 16px; } .box pre { padding: 0; font-size: 13px; } }
 </style>
@@ -206,6 +213,31 @@ pre { margin: 0; font: 14px/1.7 "JetBrains Mono", Consolas, monospace; overflow-
     return `// main.ts\nimport '@enpeiii/snowledge/element';\n\n<!-- index.html -->\n${tag('<snow-ledge', items, '></snow-ledge>', '')}\n<div class="snow-surface">這裡會積雪</div>`;
   }
 
+  // 只認得這一頁會產生的幾種寫法，不是通用的語法解析器
+  const TOKENS = [
+    ['comment', /\/\/.*|<!--.*?-->/],
+    ['string', /'[^'\n]*'|"[^"\n]*"/],
+    ['tag', /<\/?[A-Za-z][\w-]*|<\/?>|\/?>/],
+    ['attr', /[:\w[\]-]+(?==["{])|\blang\b/],
+    ['key', /@\w+|\b(?:import|from|export|default|function|return|class|const)\b/],
+    ['num', /\b(?:\d+(?:\.\d+)?|true|false)\b/],
+    ['type', /\b[A-Z]\w*\b/],
+  ];
+  const TOKEN = new RegExp(TOKENS.map(([name, re]) => `(?<${name}>${re.source})`).join('|'), 'g');
+  function highlight(code) {
+    const parts = [];
+    let last = 0;
+    for (const match of code.matchAll(TOKEN)) {
+      const [name] = Object.entries(match.groups).find(([, value]) => value !== undefined);
+      const span = document.createElement('span');
+      span.className = `t-${name}`;
+      span.textContent = match[0];
+      parts.push(code.slice(last, match.index), span);
+      last = match.index + match[0].length;
+    }
+    return [...parts, code.slice(last)];
+  }
+
   function applySnow() {
     snow.setAttribute('surface-selector', SURFACE);
     snow.setAttribute('avoid-selector', AVOID);
@@ -225,7 +257,7 @@ pre { margin: 0; font: 14px/1.7 "JetBrains Mono", Consolas, monospace; overflow-
       button.setAttribute('aria-pressed', String(Object.keys(preset).every((key) => preset[key] === state[key])));
     }
     for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed', String(button.dataset.tab === framework));
-    $('snippet').textContent = snippet();
+    $('snippet').replaceChildren(...highlight(snippet()));
     $('toggle').textContent = on ? '暫停下雪' : '繼續下雪';
   }
 
