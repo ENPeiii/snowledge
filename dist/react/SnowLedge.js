@@ -10,7 +10,7 @@ const baseStyle = {
     pointerEvents: 'none',
 };
 /**
- * <SnowLedge surfaceSelector=".card" avoidSelector="h1" />
+ * <SnowLedge surfaceSelector=".snow-surface" avoidSelector="h1" />
  */
 export function SnowLedge({ zIndex = 50, ...options }) {
     const canvasRef = useRef(null);

@@ -47,7 +47,7 @@ function sharedSheet(): CSSStyleSheet {
 const Base = globalThis.HTMLElement ?? (class {} as typeof HTMLElement);
 
 /**
- * <snow-ledge surface-selector=".card" avoid-selector="h1"></snow-ledge>
+ * <snow-ledge surface-selector=".snow-surface" avoid-selector="h1"></snow-ledge>
  */
 export class SnowLedgeElement extends Base {
   static readonly observedAttributes = ['z-index', ...Object.keys(OPTIONS).map(toAttribute)];

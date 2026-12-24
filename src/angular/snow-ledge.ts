@@ -2,7 +2,7 @@ import { Component, ElementRef, afterRenderEffect, computed, input, viewChild } 
 import { createSnow, type SnowHandle, type SnowOptions } from '../core/snow-engine.js';
 
 /**
- * <snow-ledge surfaceSelector=".card" avoidSelector="h1" />
+ * <snow-ledge surfaceSelector=".snow-surface" avoidSelector="h1" />
  */
 @Component({
   selector: 'snow-ledge',

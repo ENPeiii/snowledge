@@ -42,7 +42,7 @@ function sharedSheet() {
 const Base = globalThis.HTMLElement ?? class {
 };
 /**
- * <snow-ledge surface-selector=".card" avoid-selector="h1"></snow-ledge>
+ * <snow-ledge surface-selector=".snow-surface" avoid-selector="h1"></snow-ledge>
  */
 export class SnowLedgeElement extends Base {
     static observedAttributes = ['z-index', ...Object.keys(OPTIONS).map(toAttribute)];

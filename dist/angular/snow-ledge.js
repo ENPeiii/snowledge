@@ -2,7 +2,7 @@ import { Component, afterRenderEffect, computed, input, viewChild } from '@angul
 import { createSnow } from '../core/snow-engine.js';
 import * as i0 from "@angular/core";
 /**
- * <snow-ledge surfaceSelector=".card" avoidSelector="h1" />
+ * <snow-ledge surfaceSelector=".snow-surface" avoidSelector="h1" />
  */
 export class SnowLedge {
     count = input(/* @ts-ignore */

@@ -3,7 +3,7 @@ declare const Base: {
     prototype: HTMLElement;
 };
 /**
- * <snow-ledge surface-selector=".card" avoid-selector="h1"></snow-ledge>
+ * <snow-ledge surface-selector=".snow-surface" avoid-selector="h1"></snow-ledge>
  */
 export declare class SnowLedgeElement extends Base {
     #private;

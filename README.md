@@ -91,7 +91,7 @@ import '@enpeiii/snowledge/element';
 雪花預設會積在最先碰到的元素上，正下方的元素就接不到雪。設定 `passThrough` 讓一部分雪花穿過去：
 
 ```html
-<snow-ledge surface-selector=".card" pass-through="0.5"></snow-ledge>
+<snow-ledge surface-selector=".snow-surface" pass-through="0.5"></snow-ledge>
 ```
 
 每碰到一個元素就重新決定一次，所以 `0.5` 代表最上層接到一半，第二層再接到剩下的一半。穿過所有元素的雪花會落在視窗底部。

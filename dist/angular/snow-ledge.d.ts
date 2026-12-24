@@ -1,6 +1,6 @@
 import * as i0 from "@angular/core";
 /**
- * <snow-ledge surfaceSelector=".card" avoidSelector="h1" />
+ * <snow-ledge surfaceSelector=".snow-surface" avoidSelector="h1" />
  */
 export declare class SnowLedge {
     readonly count: import("@angular/core").InputSignal<number | undefined>;
