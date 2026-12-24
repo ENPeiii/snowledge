@@ -1,6 +1,6 @@
 {
   "name": "@enpeiii/snow-effect",
-  "version": "1.1.0",
+  "version": "1.0.0",
   "description": "下雪、積雪、滑鼠撥雪效果，提供 Angular、React、Vue 元件與 Web Component",
   "type": "module",
   "sideEffects": [

@@ -12,12 +12,6 @@
 npm install github:ENPeiii/snow-effect
 ```
 
-指定版本：
-
-```bash
-npm install github:ENPeiii/snow-effect#v1.1.0
-```
-
 | 引入路徑 | 需要 |
 |---|---|
 | `@enpeiii/snow-effect/angular` | Angular 22 以上 |
