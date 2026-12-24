@@ -519,8 +519,8 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
     out.globalAlpha = 1;
     if (pile.el) {
       // 雪落在元素上的影子：越往下越淡，沒有明顯的邊線
-      out.fillStyle = 'rgba(0, 0, 0, 0.055)';
-      for (const offset of [1, 2, 3.2, 4.8]) {
+      out.fillStyle = 'rgba(0, 0, 0, 0.028)';
+      for (const offset of [0.8, 1.6, 2.6, 3.8]) {
         out.save();
         out.translate(offset * 0.25, offset);
         out.fill(shape);
@@ -536,7 +536,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
     drawTones(pile);
     if (pile.el) {
       // 靠近底邊慢慢變暗，看起來才有厚度
-      out.strokeStyle = 'rgba(62, 74, 92, 0.045)';
+      out.strokeStyle = 'rgba(62, 74, 92, 0.024)';
       for (const width of [12, 8, 5, 2.5]) {
         out.lineWidth = width;
         out.stroke(under);
