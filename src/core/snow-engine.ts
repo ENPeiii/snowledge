@@ -89,6 +89,8 @@ interface Pile {
   near: boolean;
   /** 左上、右上圓角，雪會順著彎下去 */
   corners: [Corner, Corner];
+  /** 會跟著頁面捲動；固定在視窗上或在內層捲動區塊裡的不算 */
+  scrolls: boolean;
 }
 
 const DEFAULTS: Required<SnowOptions> = {
@@ -124,6 +126,8 @@ const SHAPES = 12;
 const ANGLES = 48;
 const MAX_CHIPS = 250;
 const CHIP_GRAVITY = 260; // px/s²
+const OVERSCAN = 240; // 積雪畫布比視窗上下各多畫多少，捲動時邊緣才不會空白（px）
+const SCROLL_SETTLE_MS = 150; // 捲動停止多久後恢復原本的幀數
 const RESCAN_MS = 500; // 多久重新找一次積雪 / 避開的元素
 
 export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {}): SnowHandle {
@@ -133,6 +137,16 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   const context = canvas.getContext('2d');
   if (!context) return { clear() {}, destroy() {} };
   const ctx = context;
+
+  // 元素上的積雪畫在這張會跟著頁面捲動的畫布。瀏覽器捲動時不會等 JS，
+  // 如果全畫在固定的畫布上，雪會慢一拍，看起來像懸空
+  const bank = document.createElement('canvas');
+  const bankCtx = bank.getContext('2d')!;
+  bank.ariaHidden = 'true';
+  bank.style.cssText =
+    'position:absolute;inset:auto;left:0;top:0;max-width:none;max-height:none;margin:0;pointer-events:none;display:none';
+  /** 目前要畫到哪一張 */
+  let out = ctx;
 
   let width = 0;
   let height = 0;
@@ -148,6 +162,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   let last = 0;
   let lastScan = -Infinity;
   let paused = false;
+  let lastScroll = -Infinity;
 
   function resize(): void {
     // 用 canvas 實際顯示的大小：window.innerWidth 會把捲軸也算進去，雪會歪掉
@@ -161,6 +176,10 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
     dpr = nextDpr;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
+    bank.width = canvas.width;
+    bank.height = Math.round((height + OVERSCAN * 2) * dpr);
+    bank.style.width = `${width}px`;
+    bank.style.height = `${height + OVERSCAN * 2}px`;
     lastScan = -Infinity;
   }
 
@@ -174,7 +193,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
     const orphans = piles.filter((pile) => pile.el && !pile.el.isConnected);
     const next = wanted.map((el): Pile => {
       const rect = el?.getBoundingClientRect();
-      const near = !rect || (rect.bottom > -200 && rect.top < height + 200);
+      const near = !rect || (rect.bottom > -OVERSCAN * 2 && rect.top < height + OVERSCAN * 2);
       const corners = el && rect && near ? cornersOf(el, rect) : SQUARE;
       const known = existing.get(el);
       if (known) {
@@ -186,7 +205,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
       const twin = orphans.findIndex(
         (p) => rect && Math.abs(p.left - rect.left) < 2 && Math.abs(p.top - rect.top) < 2 && Math.abs(p.width - rect.width) < 2,
       );
-      if (twin >= 0) return { ...orphans.splice(twin, 1)[0], el, near, corners };
+      if (twin >= 0) return { ...orphans.splice(twin, 1)[0], el, near, corners, scrolls: !!el && scrollsWithPage(el) };
       const custom = el ? parseFloat(getComputedStyle(el).getPropertyValue('--snow-depth')) : NaN;
       return {
         el,
@@ -200,6 +219,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
         limit: el ? (custom >= 0 ? custom : o.maxDepth) : o.groundDepth || o.maxDepth,
         near,
         corners,
+        scrolls: !!el && scrollsWithPage(el),
       };
     });
     piles = next;
@@ -224,7 +244,8 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
       pile.top = height;
       pile.width = width;
     }
-    pile.visible = pile.width > STEP * 4 && pile.top > 0 && pile.top - pile.limit <= height;
+    const spare = pile.scrolls ? OVERSCAN : 0;
+    pile.visible = pile.width > STEP * 4 && pile.top > -spare && pile.top - pile.limit <= height + spare;
     if (!pile.visible) return;
 
     const size = Math.floor(pile.width / STEP) + 1;
@@ -389,7 +410,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   }
 
   /** 雪堆輪廓，座標原點在元素左上角。底邊貼著元素上緣，遇到圓角就跟著彎 */
-  function outline(pile: Pile): Path2D {
+  function outline(pile: Pile): { shape: Path2D; under: Path2D; powder: Path2D } {
     const h = pile.shown;
     const n = h.length;
     const [start, end] = spanOf(pile);
@@ -399,12 +420,22 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
       const lo = Math.floor(at);
       return h[lo] + (h[Math.min(n - 1, lo + 1)] - h[lo]) * (at - lo);
     };
-    const thick = (x: number) => Math.min(1, depth(x) / 10); // 沒雪的地方不外凸、不垂下
+    // 雪越薄，外凸和垂下就越少，邊緣才會慢慢收掉
+    const thick = (x: number) => {
+      const t = Math.min(1, depth(x) / 16);
+      return t * t * (3 - 2 * t);
+    };
     const lip = (x: number) => {
       if (!pile.el) return 0;
       const corner = x < pile.width / 2 ? pile.corners[0] : pile.corners[1];
       const bend = corner.y ? Math.min(1, base(x) / (corner.y * (1 - Math.cos(CLING)))) : 0;
-      return thick(x) * (3 + 2 * Math.sin(x * 0.034 + pile.seed)) * (1 - 0.6 * bend); // 越彎垂得越少
+      // 幾種不同長度的波疊起來，才不會像規律的波浪
+      const wave =
+        1.9 +
+        1.3 * Math.sin(x * 0.031 + pile.seed) +
+        0.8 * Math.sin(x * 0.083 + pile.seed * 2.3) +
+        0.4 * Math.sin(x * 0.21 + pile.seed * 4.1);
+      return thick(x) * Math.max(0.3, wave) * (1 - 0.6 * bend); // 越彎垂得越少
     };
     const outL = pile.el ? OVERHANG * thick(start) : 0;
     const outR = pile.el ? OVERHANG * thick(end) : 0;
@@ -434,26 +465,84 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
     }
     path.quadraticCurveTo(start - outL, base(start) + lip(start), start - outL, base(start));
     path.closePath();
-    return path;
+
+    // 雪和元素接觸的那條邊，以及邊緣灑出來的碎雪
+    const under = new Path2D();
+    const powder = new Path2D();
+    if (pile.el) {
+      under.moveTo(start - outL, base(start));
+      for (let x = start; x < end; x += STEP) under.lineTo(x, base(x) + lip(x));
+      under.lineTo(end + outR, base(end));
+      for (let x = start + 2; x < end - 2; x += 3) {
+        const roll = Math.abs(Math.sin(x * 12.9898 + pile.seed * 78.233) * 43758.5453) % 1;
+        const cluster = 0.5 + 0.5 * Math.sin(x * 0.047 + pile.seed * 3.1); // 一叢一叢的，不要平均分布
+        if (roll > 0.42 * cluster * cluster * Math.min(1, depth(x) / 6)) continue;
+        const drop = (roll * 37) % 1;
+        const size = 0.35 + ((roll * 91) % 1) * 0.45;
+        const y = base(x) + lip(x) + drop * drop * 3;
+        powder.moveTo(x + size, y);
+        powder.arc(x, y, size, 0, Math.PI * 2);
+      }
+    }
+    return { shape: path, under, powder };
+  }
+
+  /** 把積雪畫布移到視窗附近，回傳它左上角在視窗裡的位置 */
+  function placeBank(): { x: number; y: number } | null {
+    const own = piles.filter((pile) => pile.visible && pile.scrolls);
+    if (!own.length) {
+      bank.style.display = 'none';
+      return null;
+    }
+    if (canvas.parentNode && bank.previousSibling !== canvas) canvas.after(bank);
+    bank.style.display = 'block';
+    bank.style.zIndex = getComputedStyle(canvas).zIndex;
+
+    const rect = bank.getBoundingClientRect();
+    const size = height + OVERSCAN * 2;
+    // 底邊不能超過最下面那堆雪，不然會把頁面撐高
+    const lowest = Math.max(...own.map((pile) => pile.top + 8 + Math.max(pile.corners[0].y, pile.corners[1].y)));
+    const covers = rect.top <= -OVERSCAN / 3 && rect.top + size >= Math.min(height + OVERSCAN / 3, lowest);
+    if (covers && rect.top + size <= lowest + 1 && Math.abs(rect.left) < 0.5) return { x: rect.left, y: rect.top };
+
+    const y = Math.min(-OVERSCAN, lowest - size);
+    bank.style.top = `${parseFloat(bank.style.top) + y - rect.top}px`;
+    bank.style.left = `${parseFloat(bank.style.left) - rect.left}px`;
+    const moved = bank.getBoundingClientRect();
+    return { x: moved.left, y: moved.top };
   }
 
   function drawPile(pile: Pile): void {
-    const path = outline(pile);
-    ctx.save();
-    ctx.translate(pile.left, pile.top);
-    ctx.globalAlpha = 1;
+    const { shape, under, powder } = outline(pile);
+    out.save();
+    out.translate(pile.left, pile.top);
+    out.globalAlpha = 1;
     if (pile.el) {
-      ctx.save();
-      ctx.translate(0, 1.2); // 雪緣下方一道很淡的影子
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-      ctx.fill(path);
-      ctx.restore();
+      // 雪落在元素上的影子：越往下越淡，沒有明顯的邊線
+      out.fillStyle = 'rgba(0, 0, 0, 0.055)';
+      for (const offset of [1, 2, 3.2, 4.8]) {
+        out.save();
+        out.translate(offset * 0.25, offset);
+        out.fill(shape);
+        out.restore();
+      }
     }
-    ctx.fillStyle = o.color;
-    ctx.fill(path);
-    ctx.clip(path);
+    out.fillStyle = o.color;
+    out.fill(shape);
+    out.globalAlpha = 0.6;
+    out.fill(powder);
+    out.globalAlpha = 1;
+    out.clip(shape);
     drawTones(pile);
-    ctx.restore();
+    if (pile.el) {
+      // 靠近底邊慢慢變暗，看起來才有厚度
+      out.strokeStyle = 'rgba(62, 74, 92, 0.045)';
+      for (const width of [12, 8, 5, 2.5]) {
+        out.lineWidth = width;
+        out.stroke(under);
+      }
+    }
+    out.restore();
   }
 
   /** 光從左上來：朝左的坡亮、朝右的坡暗，中間用顆粒疏密過渡 */
@@ -481,13 +570,13 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
       if (pattern) {
         const a = from * STEP;
         const b = i * STEP;
-        ctx.fillStyle = pattern;
-        ctx.beginPath();
-        ctx.moveTo(a - down * LIGHT_SLANT, down);
-        ctx.lineTo(b - down * LIGHT_SLANT, down);
-        ctx.lineTo(b + up * LIGHT_SLANT, -up);
-        ctx.lineTo(a + up * LIGHT_SLANT, -up);
-        ctx.fill();
+        out.fillStyle = pattern;
+        out.beginPath();
+        out.moveTo(a - down * LIGHT_SLANT, down);
+        out.lineTo(b - down * LIGHT_SLANT, down);
+        out.lineTo(b + up * LIGHT_SLANT, -up);
+        out.lineTo(a + up * LIGHT_SLANT, -up);
+        out.fill();
       }
       from = i;
       tone = next;
@@ -497,7 +586,8 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   function tick(now: number): void {
     frame = requestAnimationFrame(tick);
     const interval = 1000 / o.fps;
-    if (now - last < interval - 2) return;
+    // 捲動中不限幀數，固定在視窗上的雪（底部、固定列）才跟得緊
+    if (now - last < interval - 2 && now - lastScroll > SCROLL_SETTLE_MS) return;
     const dt = Math.min((now - last) / 1000, 0.1); // 切回分頁時不要瞬間跳一大段
     last = now;
 
@@ -506,8 +596,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
       lastScan = now;
     }
     if (paused) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      wipe();
       return;
     }
     piles.forEach(measure);
@@ -544,8 +633,24 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
       const r = el.getBoundingClientRect();
       ctx.clearRect(r.left, r.top, r.width, r.height);
     }
-    for (const pile of piles) if (pile.visible) drawPile(pile);
+    const at = placeBank();
+    if (at) {
+      bankCtx.setTransform(1, 0, 0, 1, 0, 0);
+      bankCtx.clearRect(0, 0, bank.width, bank.height);
+      bankCtx.setTransform(dpr, 0, 0, dpr, -at.x * dpr, -at.y * dpr);
+    }
+    for (const pile of piles) {
+      if (!pile.visible) continue;
+      out = pile.scrolls ? bankCtx : ctx;
+      drawPile(pile);
+    }
     drawChips(dt);
+  }
+
+  function wipe(): void {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    bank.style.display = 'none';
   }
 
   function start(): void {
@@ -556,8 +661,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
 
   function stop(): void {
     cancelAnimationFrame(frame);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    wipe();
   }
 
   // 使用者在系統設定開了「減少動態效果」就不下雪
@@ -569,7 +673,12 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   };
   const watcher = new MutationObserver(rescan);
   watcher.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
-  window.addEventListener('scroll', rescan, { passive: true });
+  const onScroll = () => {
+    lastScroll = performance.now();
+    rescan();
+  };
+  // capture 才收得到內層捲動區塊的事件
+  window.addEventListener('scroll', onScroll, { passive: true, capture: true });
 
   resize();
   flakes = Array.from({ length: o.count }, () => makeFlake(width, height));
@@ -588,13 +697,27 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
     destroy() {
       stop();
       watcher.disconnect();
-      window.removeEventListener('scroll', rescan);
+      window.removeEventListener('scroll', onScroll, { capture: true });
+      bank.remove();
       sizeWatcher.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       reduced.removeEventListener('change', onMotionChange);
     },
   };
+}
+
+/** 元素會不會跟著整個頁面一起捲動 */
+function scrollsWithPage(el: Element): boolean {
+  let node: Element | null = el;
+  while (node && node !== document.body && node !== document.documentElement) {
+    const { position, overflowY } = getComputedStyle(node);
+    if (position === 'fixed' || position === 'sticky') return false;
+    if (node !== el && /auto|scroll/.test(overflowY) && node.scrollHeight > node.clientHeight + 1) return false;
+    const root = node.getRootNode();
+    node = node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+  }
+  return true;
 }
 
 const SQUARE: [Corner, Corner] = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
