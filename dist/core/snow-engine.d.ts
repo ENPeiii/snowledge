@@ -24,6 +24,8 @@ export interface SnowOptions {
     initialDepth?: number;
     /** 每片雪花堆高的量（px），越大積越快 */
     growth?: number;
+    /** 雪花穿過元素、繼續往下落的機率，0 是全部積在最上層，1 是全部穿過去 */
+    passThrough?: number;
     /** 每秒最多畫幾幀 */
     fps?: number;
     /** 滑鼠（或手指）掃過時撥開積雪 */

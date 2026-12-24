@@ -19,6 +19,7 @@ var SnowLedge_default = /*@__PURE__*/ defineComponent({
 		maxDepth: {},
 		initialDepth: {},
 		growth: {},
+		passThrough: {},
 		fps: {},
 		interactive: {
 			type: Boolean,

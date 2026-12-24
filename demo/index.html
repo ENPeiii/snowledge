@@ -68,6 +68,7 @@ var Snow = (() => {
     maxDepth: 64,
     initialDepth: 0,
     growth: 0.8,
+    passThrough: 0,
     fps: 30,
     interactive: true,
     brushRadius: 24
@@ -245,7 +246,7 @@ var Snow = (() => {
         if (x < pile.left + start2 || x > pile.left + end) return false;
         const i = Math.min(pile.heights.length - 1, Math.round((x - pile.left) / STEP));
         const surface = pile.top + dropAt(pile, x - pile.left) - pile.shown[i];
-        return fromY <= surface && toY >= surface;
+        return fromY <= surface && toY > surface && (!pile.el || Math.random() >= o.passThrough);
       });
     }
     function carve(pile, x, y) {

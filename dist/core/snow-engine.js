@@ -10,6 +10,7 @@ const DEFAULTS = {
     maxDepth: 64,
     initialDepth: 0,
     growth: 0.8,
+    passThrough: 0,
     fps: 30,
     interactive: true,
     brushRadius: 24,
@@ -201,7 +202,7 @@ export function createSnow(canvas, options = {}) {
         }
         settle(pile, center - BUMP * 4, center + BUMP * 4);
     }
-    /** 這片雪花這一幀有沒有碰到哪個雪面 */
+    /** 這片雪花這一幀落在哪個雪面。每碰到一個元素就決定一次要不要穿過去，視窗底部一定會接住 */
     function hit(x, fromY, toY) {
         return piles.find((pile) => {
             if (!pile.visible)
@@ -211,7 +212,7 @@ export function createSnow(canvas, options = {}) {
                 return false;
             const i = Math.min(pile.heights.length - 1, Math.round((x - pile.left) / STEP));
             const surface = pile.top + dropAt(pile, x - pile.left) - pile.shown[i];
-            return fromY <= surface && toY >= surface;
+            return fromY <= surface && toY > surface && (!pile.el || Math.random() >= o.passThrough);
         });
     }
     /** 用一個圓形刷子在雪堆上挖過去，回傳挖掉的雪量（px²） */

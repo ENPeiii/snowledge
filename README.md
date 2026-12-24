@@ -86,6 +86,16 @@ import '@enpeiii/snowledge/element';
 
 整個畫面只要放一個 `SnowLedge`，它會搜尋整個頁面。Web Component 內部（shadow DOM）的元素搜尋不到。
 
+## 讓下層元素也積雪
+
+雪花預設會積在最先碰到的元素上，正下方的元素就接不到雪。設定 `passThrough` 讓一部分雪花穿過去：
+
+```html
+<snow-ledge surface-selector=".card" pass-through="0.5"></snow-ledge>
+```
+
+每碰到一個元素就重新決定一次，所以 `0.5` 代表最上層接到一半，第二層再接到剩下的一半。穿過所有元素的雪花會落在視窗底部。
+
 ## 清掉積雪
 
 呼叫 `clear()`：Angular 用 `viewChild`、Vue 用 template ref 取得元件後呼叫，Web Component 直接在元素上呼叫。React 版沒有這個方法。
@@ -105,6 +115,7 @@ import '@enpeiii/snowledge/element';
 | `maxDepth` | `64` | 積雪高度上限（px） |
 | `initialDepth` | `0` | 一開始的積雪高度（px） |
 | `growth` | `0.8` | 積雪速度，越大越快 |
+| `passThrough` | `0` | 雪花穿過元素、落到下層的機率（0 到 1） |
 | `fps` | `30` | 每秒最多幾幀 |
 | `interactive` | `true` | 滑鼠掃過是否撥雪 |
 | `brushRadius` | `24` | 撥雪範圍半徑（px） |

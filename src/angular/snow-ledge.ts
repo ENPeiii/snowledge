@@ -29,6 +29,7 @@ export class SnowLedge {
   readonly maxDepth = input<number>();
   readonly initialDepth = input<number>();
   readonly growth = input<number>();
+  readonly passThrough = input<number>();
   readonly fps = input<number>();
   readonly interactive = input<boolean>();
   readonly brushRadius = input<number>();
@@ -48,6 +49,7 @@ export class SnowLedge {
     maxDepth: this.maxDepth(),
     initialDepth: this.initialDepth(),
     growth: this.growth(),
+    passThrough: this.passThrough(),
     fps: this.fps(),
     interactive: this.interactive(),
     brushRadius: this.brushRadius(),

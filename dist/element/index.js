@@ -12,6 +12,7 @@ const OPTIONS = {
     maxDepth: 'number',
     initialDepth: 'number',
     growth: 'number',
+    passThrough: 'number',
     fps: 'number',
     interactive: 'boolean',
     brushRadius: 'number',

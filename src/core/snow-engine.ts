@@ -24,6 +24,8 @@ export interface SnowOptions {
   initialDepth?: number;
   /** 每片雪花堆高的量（px），越大積越快 */
   growth?: number;
+  /** 雪花穿過元素、繼續往下落的機率，0 是全部積在最上層，1 是全部穿過去 */
+  passThrough?: number;
   /** 每秒最多畫幾幀 */
   fps?: number;
   /** 滑鼠（或手指）掃過時撥開積雪 */
@@ -101,6 +103,7 @@ const DEFAULTS: Required<SnowOptions> = {
   maxDepth: 64,
   initialDepth: 0,
   growth: 0.8,
+  passThrough: 0,
   fps: 30,
   interactive: true,
   brushRadius: 24,
@@ -294,7 +297,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
     settle(pile, center - BUMP * 4, center + BUMP * 4);
   }
 
-  /** 這片雪花這一幀有沒有碰到哪個雪面 */
+  /** 這片雪花這一幀落在哪個雪面。每碰到一個元素就決定一次要不要穿過去，視窗底部一定會接住 */
   function hit(x: number, fromY: number, toY: number): Pile | undefined {
     return piles.find((pile) => {
       if (!pile.visible) return false;
@@ -302,7 +305,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
       if (x < pile.left + start || x > pile.left + end) return false;
       const i = Math.min(pile.heights.length - 1, Math.round((x - pile.left) / STEP));
       const surface = pile.top + dropAt(pile, x - pile.left) - pile.shown[i];
-      return fromY <= surface && toY >= surface;
+      return fromY <= surface && toY > surface && (!pile.el || Math.random() >= o.passThrough);
     });
   }
 
