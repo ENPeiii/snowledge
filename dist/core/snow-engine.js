@@ -19,6 +19,7 @@ const BUMP = 10; // 一片雪花影響左右幾個取樣點，越寬雪丘越圓
 const MAX_SLOPE = 0.55; // 超過這個坡度，雪會往低處滑
 const SHOULDER = 34; // 雪堆兩端圓角的最大半徑（px）
 const OVERHANG = 3; // 雪堆比元素左右各多凸出多少（px）
+const CLING = 0.87; // 圓角彎到多陡雪就積不住（弧度，約 50 度）
 const EASE = 9; // 雪面追上實際雪量的速度，越小越柔
 const TONES = 16; // 明暗分幾階
 const GRAIN = 160; // 顆粒材質的邊長（px）
@@ -73,15 +74,18 @@ export function createSnow(canvas, options = {}) {
         const next = wanted.map((el) => {
             const rect = el?.getBoundingClientRect();
             const near = !rect || (rect.bottom > -200 && rect.top < height + 200);
+            const corners = el && rect && near ? cornersOf(el, rect) : SQUARE;
             const known = existing.get(el);
             if (known) {
                 known.near = near;
+                if (near)
+                    known.corners = corners;
                 return known;
             }
             // 頁面重畫時元素會被換掉，位置一樣就把原本的雪接過來
             const twin = orphans.findIndex((p) => rect && Math.abs(p.left - rect.left) < 2 && Math.abs(p.top - rect.top) < 2 && Math.abs(p.width - rect.width) < 2);
             if (twin >= 0)
-                return { ...orphans.splice(twin, 1)[0], el, near };
+                return { ...orphans.splice(twin, 1)[0], el, near, corners };
             const custom = el ? parseFloat(getComputedStyle(el).getPropertyValue('--snow-depth')) : NaN;
             return {
                 el,
@@ -94,6 +98,7 @@ export function createSnow(canvas, options = {}) {
                 visible: false,
                 limit: el ? (custom >= 0 ? custom : o.maxDepth) : o.groundDepth || o.maxDepth,
                 near,
+                corners,
             };
         });
         piles = next;
@@ -143,8 +148,10 @@ export function createSnow(canvas, options = {}) {
         if (!pile.el)
             return surface;
         const n = surface.length;
+        const [start, end] = spanOf(pile);
         for (let i = 0; i < n; i++) {
-            const edge = Math.min(i, n - 1 - i) * STEP + OVERHANG;
+            const x = i === n - 1 ? pile.width : i * STEP;
+            const edge = Math.max(0, Math.min(x - start, end - x)) + OVERHANG;
             const radius = Math.max(8, Math.min(SHOULDER, surface[i]));
             const t = 1 - Math.min(1, edge / radius);
             surface[i] *= Math.sqrt(1 - t * t);
@@ -192,10 +199,13 @@ export function createSnow(canvas, options = {}) {
     /** 這片雪花這一幀有沒有碰到哪個雪面 */
     function hit(x, fromY, toY) {
         return piles.find((pile) => {
-            if (!pile.visible || x < pile.left || x > pile.left + pile.width)
+            if (!pile.visible)
+                return false;
+            const [start, end] = spanOf(pile);
+            if (x < pile.left + start || x > pile.left + end)
                 return false;
             const i = Math.min(pile.heights.length - 1, Math.round((x - pile.left) / STEP));
-            const surface = pile.top - pile.shown[i];
+            const surface = pile.top + dropAt(pile, x - pile.left) - pile.shown[i];
             return fromY <= surface && toY >= surface;
         });
     }
@@ -209,9 +219,10 @@ export function createSnow(canvas, options = {}) {
         for (let i = from; i <= to; i++) {
             const dx = pile.left + i * STEP - x;
             const half = Math.sqrt(Math.max(0, r * r - dx * dx));
-            if (y - half > pile.top)
+            const base = pile.top + dropAt(pile, i * STEP);
+            if (y - half > base)
                 continue; // 刷子整個在雪堆下方
-            const left = Math.max(0, pile.top - (y + half));
+            const left = Math.max(0, base - (y + half));
             if (left >= h[i])
                 continue;
             removed += (h[i] - left) * STEP;
@@ -273,28 +284,52 @@ export function createSnow(canvas, options = {}) {
             ctx.drawImage(sprite, col * cell, c.row * cell, cell, cell, c.x - c.size / 2, c.y - c.size / 2, c.size, c.size);
         }
     }
-    /** 雪堆輪廓，座標原點在元素左上角 */
+    /** 雪堆輪廓，座標原點在元素左上角。底邊貼著元素上緣，遇到圓角就跟著彎 */
     function outline(pile) {
         const h = pile.shown;
         const n = h.length;
-        const w = pile.width;
-        const xAt = (i) => (i === n - 1 ? w : i * STEP);
-        const thick = (i) => Math.min(1, h[i] / 10); // 沒雪的地方不外凸、不垂下
-        const lip = (i) => pile.el ? thick(i) * (3 + 2 * Math.sin(i * STEP * 0.034 + pile.seed)) : 0;
-        const outL = pile.el ? OVERHANG * thick(0) : 0;
-        const outR = pile.el ? OVERHANG * thick(n - 1) : 0;
+        const [start, end] = spanOf(pile);
+        const base = (x) => dropAt(pile, x);
+        const depth = (x) => {
+            const at = Math.min(n - 1, x / STEP);
+            const lo = Math.floor(at);
+            return h[lo] + (h[Math.min(n - 1, lo + 1)] - h[lo]) * (at - lo);
+        };
+        const thick = (x) => Math.min(1, depth(x) / 10); // 沒雪的地方不外凸、不垂下
+        const lip = (x) => {
+            if (!pile.el)
+                return 0;
+            const corner = x < pile.width / 2 ? pile.corners[0] : pile.corners[1];
+            const bend = corner.y ? Math.min(1, base(x) / (corner.y * (1 - Math.cos(CLING)))) : 0;
+            return thick(x) * (3 + 2 * Math.sin(x * 0.034 + pile.seed)) * (1 - 0.6 * bend); // 越彎垂得越少
+        };
+        const outL = pile.el ? OVERHANG * thick(start) : 0;
+        const outR = pile.el ? OVERHANG * thick(end) : 0;
+        const xs = [start];
+        for (let i = 1; i < n - 1; i++)
+            if (i * STEP > start + 1 && i * STEP < end - 1)
+                xs.push(i * STEP);
+        xs.push(end);
+        const top = (x) => base(x) - depth(x);
         const path = new Path2D();
-        path.moveTo(-outL, 0);
-        path.quadraticCurveTo(-outL, -h[0] * 0.7, 0, -h[0]);
-        for (let i = 0; i < n - 1; i++) {
-            path.quadraticCurveTo(xAt(i), -h[i], (xAt(i) + xAt(i + 1)) / 2, -(h[i] + h[i + 1]) / 2);
+        path.moveTo(start - outL, base(start));
+        path.quadraticCurveTo(start - outL, base(start) - depth(start) * 0.7, start, top(start));
+        for (let i = 0; i < xs.length - 1; i++) {
+            path.quadraticCurveTo(xs[i], top(xs[i]), (xs[i] + xs[i + 1]) / 2, (top(xs[i]) + top(xs[i + 1])) / 2);
         }
-        path.lineTo(w, -h[n - 1]);
-        path.quadraticCurveTo(w + outR, -h[n - 1] * 0.7, w + outR, 0);
-        path.quadraticCurveTo(w + outR, lip(n - 1), w, lip(n - 1));
-        for (let i = n - 2; i >= 0; i--)
-            path.lineTo(xAt(i), lip(i));
-        path.quadraticCurveTo(-outL, lip(0), -outL, 0);
+        path.lineTo(end, top(end));
+        path.quadraticCurveTo(end + outR, base(end) - depth(end) * 0.7, end + outR, base(end));
+        path.quadraticCurveTo(end + outR, base(end) + lip(end), end, base(end) + lip(end));
+        for (let i = xs.length - 1; i > 0; i--) {
+            // 圓角的地方多取幾點，底邊才會貼著弧線
+            const curved = base(xs[i]) > 0 || base(xs[i - 1]) > 0;
+            const parts = curved ? STEP : 1;
+            for (let k = 1; k <= parts; k++) {
+                const x = xs[i] + ((xs[i - 1] - xs[i]) * k) / parts;
+                path.lineTo(x, base(x) + lip(x));
+            }
+        }
+        path.quadraticCurveTo(start - outL, base(start) + lip(start), start - outL, base(start));
         path.closePath();
         return path;
     }
@@ -318,7 +353,7 @@ export function createSnow(canvas, options = {}) {
     }
     /** 光從左上來：朝左的坡亮、朝右的坡暗，中間用顆粒疏密過渡 */
     function drawTones(pile) {
-        const broad = blur(pile.shown, 8, 2);
+        const broad = blur(pile.shown.map((h, i) => h - dropAt(pile, i * STEP)), 8, 2);
         const n = broad.length;
         const toneAt = (i) => {
             const c = Math.max(0, Math.min(n - 1, i));
@@ -328,7 +363,7 @@ export function createSnow(canvas, options = {}) {
             return Math.round(t * t * (3 - 2 * t) * (TONES - 1));
         };
         const up = pile.limit + 10;
-        const down = 8;
+        const down = 8 + Math.max(...pile.corners.map((c) => c.y * (1 - Math.cos(CLING))));
         const first = -Math.ceil((up * LIGHT_SLANT) / STEP) - 2;
         const last = n + Math.ceil((down * LIGHT_SLANT) / STEP) + 2;
         let from = first;
@@ -442,6 +477,38 @@ export function createSnow(canvas, options = {}) {
             reduced.removeEventListener('change', onMotionChange);
         },
     };
+}
+const SQUARE = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+/** 讀元素左上、右上的圓角。半徑加起來超過邊長時照 CSS 規則等比縮小（例如 9999px 的膠囊） */
+function cornersOf(el, rect) {
+    const style = getComputedStyle(el);
+    const read = (value) => {
+        const [h, v = h] = value.split(' ');
+        const px = (part, side) => (parseFloat(part) || 0) * (part.endsWith('%') ? side / 100 : 1);
+        return { x: px(h, rect.width), y: px(v, rect.height) };
+    };
+    const tl = read(style.borderTopLeftRadius);
+    const tr = read(style.borderTopRightRadius);
+    const bl = read(style.borderBottomLeftRadius);
+    const br = read(style.borderBottomRightRadius);
+    const fit = Math.min(1, rect.width / (tl.x + tr.x || 1), rect.width / (bl.x + br.x || 1), rect.height / (tl.y + bl.y || 1), rect.height / (tr.y + br.y || 1));
+    // 有一個方向是 0 就是直角
+    const scale = (c) => (c.x > 0 && c.y > 0 ? { x: c.x * fit, y: c.y * fit } : SQUARE[0]);
+    return [scale(tl), scale(tr)];
+}
+/** 積得住雪的範圍 [起點, 終點]，圓角太陡的那一段不算 */
+function spanOf(pile) {
+    const cut = 1 - Math.sin(CLING);
+    return [pile.corners[0].x * cut, pile.width - pile.corners[1].x * cut];
+}
+/** 元素上緣在 x 的位置比頂端低多少，只有圓角的範圍內大於 0 */
+function dropAt(pile, x) {
+    const [l, r] = pile.corners;
+    const [corner, into] = x < l.x ? [l, l.x - x] : x > pile.width - r.x ? [r, x - (pile.width - r.x)] : [null, 0];
+    if (!corner)
+        return 0;
+    const t = Math.min(1, into / corner.x);
+    return corner.y * (1 - Math.sqrt(1 - t * t));
 }
 function makeFlake(width, height) {
     const depth = Math.random(); // 0 遠、1 近：大小、透明度、速度一起變
