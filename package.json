@@ -1,0 +1,49 @@
+{
+  "name": "@enpeiii/snow-effect",
+  "version": "1.0.0",
+  "description": "下雪、積雪、滑鼠撥雪效果，提供 Angular 與 React 元件",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./angular": {
+      "types": "./dist/angular/index.d.ts",
+      "default": "./dist/angular/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && ngc -p tsconfig.angular.json"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=22.0.0",
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/compiler-cli": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1",
+    "rxjs": "^7.8.2",
+    "typescript": "6.0"
+  }
+}
