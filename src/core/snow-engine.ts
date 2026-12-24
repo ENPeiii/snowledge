@@ -118,6 +118,7 @@ const SHOULDER = 34; // 雪堆兩端圓角的最大半徑（px）
 const OVERHANG = 3; // 雪堆比元素左右各多凸出多少（px）
 const CLING = 0.87; // 圓角彎到多陡雪就積不住（弧度，約 50 度）
 const EASE = 9; // 雪面追上實際雪量的速度，越小越柔
+const FEATHER = [[2.8, 0.07], [2, 0.11], [1.3, 0.17], [0.65, 0.28]] as const; // 輪廓羽化：[往外幾 px, 透明度]
 const TONES = 16; // 明暗分幾階
 const GRAIN = 160; // 顆粒材質的邊長（px）
 const LIGHT_SLANT = 0.7; // 明暗交界線的傾斜程度
@@ -410,7 +411,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   }
 
   /** 雪堆輪廓，座標原點在元素左上角。底邊貼著元素上緣，遇到圓角就跟著彎 */
-  function outline(pile: Pile): { shape: Path2D; under: Path2D; powder: Path2D } {
+  function outline(pile: Pile): { shape: Path2D; halos: Path2D[]; under: Path2D; powder: Path2D } {
     const h = pile.shown;
     const n = h.length;
     const [start, end] = spanOf(pile);
@@ -433,8 +434,8 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
       const wave =
         1.9 +
         1.3 * Math.sin(x * 0.031 + pile.seed) +
-        0.8 * Math.sin(x * 0.083 + pile.seed * 2.3) +
-        0.4 * Math.sin(x * 0.21 + pile.seed * 4.1);
+        0.45 * Math.sin(x * 0.083 + pile.seed * 2.3) +
+        0.12 * Math.sin(x * 0.21 + pile.seed * 4.1);
       return thick(x) * Math.max(0.3, wave) * (1 - 0.6 * bend); // 越彎垂得越少
     };
     const outL = pile.el ? OVERHANG * thick(start) : 0;
@@ -443,28 +444,35 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
     const xs = [start];
     for (let i = 1; i < n - 1; i++) if (i * STEP > start + 1 && i * STEP < end - 1) xs.push(i * STEP);
     xs.push(end);
-    const top = (x: number) => base(x) - depth(x);
-
-    const path = new Path2D();
-    path.moveTo(start - outL, base(start));
-    path.quadraticCurveTo(start - outL, base(start) - depth(start) * 0.7, start, top(start));
-    for (let i = 0; i < xs.length - 1; i++) {
-      path.quadraticCurveTo(xs[i], top(xs[i]), (xs[i] + xs[i + 1]) / 2, (top(xs[i]) + top(xs[i + 1])) / 2);
-    }
-    path.lineTo(end, top(end));
-    path.quadraticCurveTo(end + outR, base(end) - depth(end) * 0.7, end + outR, base(end));
-    path.quadraticCurveTo(end + outR, base(end) + lip(end), end, base(end) + lip(end));
-    for (let i = xs.length - 1; i > 0; i--) {
-      // 圓角的地方多取幾點，底邊才會貼著弧線
-      const curved = base(xs[i]) > 0 || base(xs[i - 1]) > 0;
-      const parts = curved ? STEP : 1;
-      for (let k = 1; k <= parts; k++) {
-        const x = xs[i] + ((xs[i - 1] - xs[i]) * k) / parts;
-        path.lineTo(x, base(x) + lip(x));
+    const spread = (x: number) => Math.min(1, depth(x) / 9); // 雪越薄羽化越窄，撥光的地方才不會留下一條線
+    /** 沿著雪堆描一圈，grow 是往外多擴幾 px */
+    const trace = (grow: number): Path2D => {
+      const top = (x: number) => base(x) - depth(x) - grow * spread(x);
+      const bottom = (x: number) => base(x) + lip(x) + grow * spread(x);
+      const left = start - outL - grow * spread(start);
+      const right = end + outR + grow * spread(end);
+      const path = new Path2D();
+      path.moveTo(left, base(start));
+      path.quadraticCurveTo(left, base(start) - depth(start) * 0.7, start, top(start));
+      for (let i = 0; i < xs.length - 1; i++) {
+        path.quadraticCurveTo(xs[i], top(xs[i]), (xs[i] + xs[i + 1]) / 2, (top(xs[i]) + top(xs[i + 1])) / 2);
       }
-    }
-    path.quadraticCurveTo(start - outL, base(start) + lip(start), start - outL, base(start));
-    path.closePath();
+      path.lineTo(end, top(end));
+      path.quadraticCurveTo(right, base(end) - depth(end) * 0.7, right, base(end));
+      path.quadraticCurveTo(right, bottom(end), end, bottom(end));
+      for (let i = xs.length - 1; i > 0; i--) {
+        // 圓角的地方多取幾點，底邊才會貼著弧線
+        const curved = base(xs[i]) > 0 || base(xs[i - 1]) > 0;
+        const parts = curved ? STEP : 1;
+        for (let k = 1; k <= parts; k++) {
+          const x = xs[i] + ((xs[i - 1] - xs[i]) * k) / parts;
+          path.lineTo(x, bottom(x));
+        }
+      }
+      path.quadraticCurveTo(left, bottom(start), left, base(start));
+      path.closePath();
+      return path;
+    };
 
     // 雪和元素接觸的那條邊，以及邊緣灑出來的碎雪
     const under = new Path2D();
@@ -484,7 +492,7 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
         powder.arc(x, y, size, 0, Math.PI * 2);
       }
     }
-    return { shape: path, under, powder };
+    return { shape: trace(0), halos: FEATHER.map(([grow]) => trace(grow)), under, powder };
   }
 
   /** 把積雪畫布移到視窗附近，回傳它左上角在視窗裡的位置 */
@@ -513,23 +521,29 @@ export function createSnow(canvas: HTMLCanvasElement, options: SnowOptions = {})
   }
 
   function drawPile(pile: Pile): void {
-    const { shape, under, powder } = outline(pile);
+    const { shape, halos, under, powder } = outline(pile);
     out.save();
     out.translate(pile.left, pile.top);
     out.globalAlpha = 1;
     if (pile.el) {
       // 雪落在元素上的影子：越往下越淡，沒有明顯的邊線
-      out.fillStyle = 'rgba(0, 0, 0, 0.028)';
-      for (const offset of [0.8, 1.6, 2.6, 3.8]) {
+      out.fillStyle = 'rgba(0, 0, 0, 0.02)';
+      for (const offset of [2, 3.5, 5.2, 7]) {
         out.save();
         out.translate(offset * 0.25, offset);
         out.fill(shape);
         out.restore();
       }
     }
+    // 輪廓往外羽化幾層，邊緣才不會像剪出來的
     out.fillStyle = o.color;
+    halos.forEach((halo, i) => {
+      out.globalAlpha = FEATHER[i][1];
+      out.fill(halo);
+    });
+    out.globalAlpha = 1;
     out.fill(shape);
-    out.globalAlpha = 0.6;
+    out.globalAlpha = 0.45;
     out.fill(powder);
     out.globalAlpha = 1;
     out.clip(shape);
@@ -814,7 +828,7 @@ function makeGrains(ctx: CanvasRenderingContext2D): (CanvasPattern | null)[] {
     const image = g.createImageData(GRAIN, GRAIN);
     noise.forEach((value, i) => {
       const alpha = Math.max(0, Math.min(1, (density - value) * 3 + 0.15 * density));
-      image.data.set([78, 78, 80, alpha * 24], i * 4);
+      image.data.set([78, 78, 80, alpha * 17], i * 4);
     });
     g.putImageData(image, 0, 0);
     return ctx.createPattern(tile, 'repeat');
