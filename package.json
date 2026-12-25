@@ -2,6 +2,26 @@
   "name": "@enpeiii/snowledge",
   "version": "1.0.0",
   "description": "下雪、積雪、滑鼠撥雪效果，提供 Angular、React、Vue 元件與 Web Component",
+  "keywords": [
+    "snow",
+    "snowfall",
+    "snow-effect",
+    "canvas",
+    "winter",
+    "christmas",
+    "angular",
+    "react",
+    "vue",
+    "web-component"
+  ],
+  "homepage": "https://enpeiii.github.io/snowledge/",
+  "bugs": "https://github.com/ENPeiii/snowledge/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ENPeiii/snowledge.git"
+  },
+  "license": "MIT",
+  "author": "ENPeiii",
   "type": "module",
   "sideEffects": [
     "./dist/element/index.js"
@@ -9,6 +29,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/core/index.d.ts",

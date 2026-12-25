@@ -11,7 +11,7 @@
 ## 安裝
 
 ```bash
-npm install github:ENPeiii/snowledge
+npm install @enpeiii/snowledge
 ```
 
 | 引入路徑 | 需要 |
@@ -81,7 +81,7 @@ import '@enpeiii/snowledge/element';
 沒有打包工具的純 HTML 頁面，可以直接從 CDN 載入：
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/ENPeiii/snowledge@main/dist/element/index.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@enpeiii/snowledge/dist/element/index.js"></script>
 ```
 
 屬性一律用 kebab-case，要關掉的布林值寫成 `ground="false"`。改屬性會自動套用。
@@ -136,7 +136,7 @@ npm install
 npm run compile
 ```
 
-其他專案是直接從 GitHub 安裝 `dist`，所以改完 `src` 要重新執行 `npm run compile`，並把 `dist` 一起提交。
+改完 `src` 要重新執行 `npm run compile`，並把 `dist` 一起提交。
 
 展示頁在 `demo/index.html`，推到 `main` 後會由 GitHub Actions 自動部署。在本機看的話，它會讀取 `dist`，要用本機伺服器開，直接點兩下檔案不會下雪：
 
@@ -147,3 +147,16 @@ npx serve .
 然後打開 `http://localhost:3000/demo/`。
 
 編譯指令刻意不叫 `build`：npm 從 git 安裝時，看到 `build` 會把所有開發工具一起裝進來。
+
+### 發布新版
+
+1. 執行 `npm version minor`（小修正用 `patch`），再執行 `git push --follow-tags`
+2. 在 GitHub 用那個 tag 建立 Release，GitHub Actions 會自動發布到 npm
+
+## 致謝
+
+外觀靈感來自 Claude 首頁的下雪效果，程式碼是獨立實作的。
+
+## 授權
+
+[MIT](LICENSE)

@@ -1,0 +1,26 @@
+name: Publish to npm
+
+# 在 GitHub 建立 Release 就會發布，tag 要跟 package.json 的版本一樣，例如 v1.1.0
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm 用它確認是這個 repo 發布的，不需要 token
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: 檢查版本號和 tag 一致
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "v$(node -p "require('./package.json').version")" = "$TAG"
+      - run: npm ci
+      - run: npm run compile
+      - run: npm publish
